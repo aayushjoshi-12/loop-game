@@ -1,0 +1,26 @@
+.DS_Store
+__pycache__/
+*.py[oc]
+.venv
+node_modules/
+dist/
+build/
+
+# Secrets
+.env
+.env.deploy
+.env.deploy.*
+certs/
+
+# Runtime data - never commit real content
+data/
+tmp/
+
+# Tool caches
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.coverage
+
+# Private agent rules
+CLAUDE.local.md
