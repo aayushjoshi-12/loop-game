@@ -31,7 +31,8 @@ export function newGame(room: Room): GameState {
   return startLoop(room, []);
 }
 
-function startLoop(room: Room, ghosts: readonly (readonly Action[])[]): GameState {
+/** Start of a loop with the given ghost recordings already in the room. */
+export function startLoop(room: Room, ghosts: readonly (readonly Action[])[]): GameState {
   const ghostPos = ghosts.map(() => room.start);
   const closed = room.doors.map(() => false);
   return {

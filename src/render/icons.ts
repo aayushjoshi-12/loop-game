@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { THEME } from './theme';
 
-export type IconId = 'wait' | 'undo' | 'restart' | 'next' | 'menu' | 'lock';
+export type IconId = 'wait' | 'undo' | 'restart' | 'next' | 'menu' | 'lock' | 'video';
 
 /** Draw a text-free icon centred at (0,0) for a button of the given size. */
 export function drawIcon(
@@ -51,6 +51,10 @@ export function drawIcon(
             s * 0.8,
             s * 0.15,
           );
+      break;
+    case 'video': // camera
+      g.fillRoundedRect(-s * 1.1, -s * 0.7, s * 1.5, s * 1.4, s * 0.25);
+      g.fillTriangle(s * 0.5, 0, s * 1.15, -s * 0.6, s * 1.15, s * 0.6);
       break;
     case 'lock':
       g.fillRoundedRect(-s * 0.8, -s * 0.1, s * 1.6, s * 1.2, s * 0.2);

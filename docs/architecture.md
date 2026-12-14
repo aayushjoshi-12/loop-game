@@ -19,3 +19,10 @@
 ## Config layering
 
 None yet: rooms come from `src/levels/*.json`. Remote config arrives in milestone 7.
+
+## Replay video
+
+`ReplayOverlay` (DOM) → `core.replaySegments(room, ghosts, final, mode)` re-runs the loops from inputs →
+`render/replay/timeline.ts` maps time to step/phase → `render/replay/drawFrame.ts` paints Canvas2D frames
+→ `platform/recorder.ts` records the canvas (MediaRecorder) → `platform/webmDuration.ts` fixes the
+WebM header. Recording runs in real time; keep the tab in the foreground.

@@ -24,6 +24,7 @@ import { ResultPanel, type ResultAction } from '../render/ResultPanel';
 import { DPR } from '../render/dpr';
 import { RoomView } from '../render/RoomView';
 import { TIMING } from '../render/theme';
+import { ReplayOverlay } from './ReplayOverlay';
 import { keyCommand, SWIPE_MIN, swipeDirection, tapAction } from './input';
 
 type Command = Action | 'undo' | 'restart' | 'menu';
@@ -293,9 +294,30 @@ export class PlayScene extends Phaser.Scene {
       },
       (a: ResultAction) => {
         if (a === 'next') this.scene.restart({ index: this.index + 1 });
+        else if (a === 'video') this.openReplay();
         else this.command(a);
       },
     );
+  }
+
+  private replay: ReplayOverlay | undefined;
+
+  /** Open the replay exporter for the solved room. Game input pauses while it is open. */
+  private openReplay(): void {
+    const st = this.session.state;
+    if (!st.solved || this.replay) return;
+    this.input.enabled = false;
+    if (this.input.keyboard) this.input.keyboard.enabled = false;
+    this.replay = new ReplayOverlay(this.room, st.ghosts, st.current, () => {
+      this.replay = undefined;
+      this.input.enabled = true;
+      if (this.input.keyboard) this.input.keyboard.enabled = true;
+    });
+  }
+
+  /** The open replay overlay, for browser tests. */
+  get replayOverlay(): ReplayOverlay | undefined {
+    return this.replay;
   }
 
   private refreshControls(): void {

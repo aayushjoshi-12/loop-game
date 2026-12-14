@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Milestone 5: replay exporter. After a solve, the camera button opens a 1080x1920 preview that is
+  re-simulated from the recorded inputs (`core/replay.ts`), with two modes: all loops together, and
+  fail-then-fix (loop 1 alone, then the final loop). Records with MediaRecorder (WebM VP9/VP8, MP4
+  on Safari), fixes the missing WebM duration, Save and (where supported) Share. Fits ~15 s max.
+
 - Milestone 4: analytics wrapper (`src/analytics`) with session_start/end, room_start/complete/quit,
   loop_reset, undo, restart; console sink in dev, no-op in production until a provider is chosen.
   Text-free hint arrow in room 1 (plate in loop 1, exit after). Renders at device pixel ratio

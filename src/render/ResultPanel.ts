@@ -4,7 +4,7 @@ import { DPR } from './dpr';
 import { drawStar, iconButton } from './icons';
 import { THEME, ghostColor } from './theme';
 
-export type ResultAction = 'restart' | 'next' | 'menu';
+export type ResultAction = 'restart' | 'next' | 'menu' | 'video';
 
 /** Shown after a solve: stars, one dot per loop used, and retry / menu / next buttons. */
 export class ResultPanel {
@@ -56,7 +56,12 @@ export class ResultPanel {
 
     const size = Math.min(64 * DPR, h * 0.22);
     const by = cy + h * 0.3;
-    const ids: ResultAction[] = opts.hasNext ? ['menu', 'restart', 'next'] : ['menu', 'restart'];
+    const ids: ResultAction[] = [
+      'menu',
+      'restart',
+      'video',
+      ...(opts.hasNext ? (['next'] as const) : []),
+    ];
     ids.forEach((id, i) => {
       const x = cx + (i - (ids.length - 1) / 2) * size * 1.5;
       this.root.add(iconButton(scene, x, by, size, id, () => onPress(id)));
