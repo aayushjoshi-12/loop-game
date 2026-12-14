@@ -1,0 +1,115 @@
+import Phaser from 'phaser';
+import { THEME } from './theme';
+
+export type IconId = 'wait' | 'undo' | 'restart' | 'next' | 'menu' | 'lock';
+
+/** Draw a text-free icon centred at (0,0) for a button of the given size. */
+export function drawIcon(
+  g: Phaser.GameObjects.Graphics,
+  id: IconId,
+  size: number,
+  color: number = THEME.buttonIcon,
+): void {
+  const s = size * 0.22;
+  const w = Math.max(2, size * 0.07);
+  const deg = Phaser.Math.DegToRad;
+  g.lineStyle(w, color, 1);
+  g.fillStyle(color, 1);
+  switch (id) {
+    case 'wait': // hourglass
+      g.beginPath();
+      g.moveTo(-s, -s);
+      g.lineTo(s, -s);
+      g.lineTo(-s, s);
+      g.lineTo(s, s);
+      g.closePath();
+      g.strokePath();
+      break;
+    case 'undo': // arrow curling back
+      g.beginPath();
+      g.arc(s * 0.2, s * 0.15, s * 0.85, deg(-90), deg(150), false);
+      g.strokePath();
+      g.fillTriangle(-s * 0.95, -s * 0.7, s * 0.25, -s * 1.25, s * 0.25, -s * 0.15);
+      break;
+    case 'restart': // circular arrow
+      g.beginPath();
+      g.arc(0, 0, s, deg(-60), deg(250), false);
+      g.strokePath();
+      g.fillTriangle(s * 0.45, -s * 1.35, s * 0.55, -s * 0.35, s * 1.25, -s * 0.95);
+      break;
+    case 'next': // play triangle with bar
+      g.fillTriangle(-s * 0.8, -s, -s * 0.8, s, s * 0.6, 0);
+      g.fillRect(s * 0.65, -s, w * 1.2, s * 2);
+      break;
+    case 'menu': // 2x2 grid
+      for (const dx of [-1, 1])
+        for (const dy of [-1, 1])
+          g.fillRoundedRect(
+            dx * s * 0.55 - s * 0.4,
+            dy * s * 0.55 - s * 0.4,
+            s * 0.8,
+            s * 0.8,
+            s * 0.15,
+          );
+      break;
+    case 'lock':
+      g.fillRoundedRect(-s * 0.8, -s * 0.1, s * 1.6, s * 1.2, s * 0.2);
+      g.beginPath();
+      g.arc(0, -s * 0.1, s * 0.55, deg(180), deg(360), false);
+      g.strokePath();
+      break;
+  }
+}
+
+/** A five-point star centred at (x,y). */
+export function drawStar(
+  g: Phaser.GameObjects.Graphics,
+  x: number,
+  y: number,
+  r: number,
+  filled: boolean,
+): void {
+  const pts: Phaser.Math.Vector2[] = [];
+  for (let i = 0; i < 10; i++) {
+    const a = -Math.PI / 2 + (i * Math.PI) / 5;
+    const rr = i % 2 === 0 ? r : r * 0.45;
+    pts.push(new Phaser.Math.Vector2(x + Math.cos(a) * rr, y + Math.sin(a) * rr));
+  }
+  if (filled) {
+    g.fillStyle(THEME.star, 1).fillPoints(pts, true);
+  } else {
+    g.lineStyle(Math.max(1.5, r * 0.12), THEME.hudDim, 1).strokePoints(pts, true);
+  }
+}
+
+/** A round icon button. Returns its container; `onPress` fires on pointerdown. */
+export function iconButton(
+  scene: Phaser.Scene,
+  x: number,
+  y: number,
+  size: number,
+  id: IconId,
+  onPress: () => void,
+): Phaser.GameObjects.Container {
+  const c = scene.add.container(x, y);
+  const bg = scene.add.circle(0, 0, size / 2, THEME.button, 1);
+  const icon = scene.add.graphics();
+  drawIcon(icon, id, size);
+  c.add([bg, icon]);
+  c.setSize(size, size);
+  c.setInteractive(
+    new Phaser.Geom.Circle(size / 2, size / 2, size / 2),
+    Phaser.Geom.Circle.Contains,
+  );
+  c.on(
+    'pointerdown',
+    (_p: Phaser.Input.Pointer, _x: number, _y: number, e: Phaser.Types.Input.EventData) => {
+      e.stopPropagation();
+      c.setScale(0.9);
+      onPress();
+    },
+  );
+  c.on('pointerup', () => c.setScale(1));
+  c.on('pointerout', () => c.setScale(1));
+  return c;
+}

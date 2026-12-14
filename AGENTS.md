@@ -81,6 +81,15 @@ make help                # every target
 `.` floor, `S` start, `E` exit, `a`-`z` plate, `A`-`Z` door. Parsed and checked by
 `parseRoom` in `src/core/room.ts`.
 
+## Solver
+
+`src/tools/solver.ts` finds exact par: for k = 1, 2, ... it runs one BFS over the joint state
+(step, all actor positions, door states) for k simultaneous input sequences. Budget-capped; it
+reports `capped` rather than guess. **It treats ghosts as interchangeable
+(`GHOSTS_INTERCHANGEABLE`)**, which is only sound while actors never block or push each other:
+switch it off when adding boxes or paradox tiles. Every campaign room's stored `par` is
+re-checked by `src/tools/campaign.test.ts`. `npm run solve -- <file> --write` stores par.
+
 ## Directory map
 
 ```
@@ -96,7 +105,8 @@ make help                # every target
 │   ├── core/                     # pure deterministic rules, unit tested (*.test.ts next to code)
 │   ├── render/                   # draws core state (Phaser)
 │   ├── scenes/                   # Phaser scenes; input -> core actions
-│   ├── levels/                   # room JSON files
+│   ├── levels/                   # room JSON files; index.ts = CAMPAIGN order (room-NNN)
+│   ├── platform/                 # browser adapters (localStorage progress)
 │   └── tools/                    # solver + validator (Node via tsx, also used in tests)
 └── tmp/                          # gitignored: tickets/ plans/ handoff/ smoke_tests/
 ```

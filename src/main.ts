@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { MenuScene } from './scenes/MenuScene';
 import { PlayScene } from './scenes/PlayScene';
 
 const game = new Phaser.Game({
@@ -11,7 +12,7 @@ const game = new Phaser.Game({
     height: window.innerHeight,
   },
   render: { antialias: true },
-  scene: [PlayScene],
+  scene: [MenuScene, PlayScene],
 });
 
 if (import.meta.env.DEV) {

@@ -7,21 +7,23 @@ import {
   newSession,
   nextLoop,
   parseRoom,
+  recordSolve,
   restart,
   undo,
   type Action,
   type Room,
-  type RoomJson,
   type Session,
 } from '../core';
+import { CAMPAIGN } from '../levels';
+import { loadProgress, saveProgress } from '../platform/storage';
 import { Controls, type ControlId } from '../render/Controls';
 import { computeLayout, tileAt, type Layout } from '../render/layout';
+import { ResultPanel, type ResultAction } from '../render/ResultPanel';
 import { RoomView } from '../render/RoomView';
 import { TIMING } from '../render/theme';
 import { keyCommand, swipeDirection, tapAction } from './input';
-import room001 from '../levels/room-001.json';
 
-type Command = Action | 'undo' | 'restart';
+type Command = Action | 'undo' | 'restart' | 'menu';
 
 const DIRS: Record<Action, { x: number; y: number }> = {
   up: { x: 0, y: -1 },
@@ -32,7 +34,8 @@ const DIRS: Record<Action, { x: number; y: number }> = {
 };
 
 export interface PlaySceneData {
-  room?: RoomJson;
+  /** Index into CAMPAIGN. */
+  index?: number;
 }
 
 /**
@@ -40,7 +43,9 @@ export interface PlaySceneData {
  * src/core. Commands that arrive mid-animation are queued (latest one wins).
  */
 export class PlayScene extends Phaser.Scene {
+  private index = 0;
   private room!: Room;
+  private result: ResultPanel | undefined;
   private session!: Session;
   private layout!: Layout;
   private view?: RoomView;
@@ -54,7 +59,11 @@ export class PlayScene extends Phaser.Scene {
   }
 
   init(data: PlaySceneData): void {
-    this.room = parseRoom(data.room ?? room001);
+    this.index = Math.max(0, Math.min(CAMPAIGN.length - 1, data.index ?? 0));
+    const json = CAMPAIGN[this.index];
+    if (!json) throw new Error('no rooms in src/levels');
+    this.room = parseRoom(json);
+    this.result = undefined;
     this.session = newSession(this.room);
     this.busy = false;
     this.queued = undefined;
@@ -98,6 +107,8 @@ export class PlayScene extends Phaser.Scene {
   private build(): void {
     this.view?.destroy();
     this.controls?.destroy();
+    this.result?.destroy();
+    this.result = undefined;
     this.layout = computeLayout(
       this.scale.width,
       this.scale.height,
@@ -108,6 +119,7 @@ export class PlayScene extends Phaser.Scene {
     this.controls = new Controls(this, this.layout, (id: ControlId) => this.command(id));
     void this.view.sync(this.session.state, 0);
     this.refreshControls();
+    if (this.session.state.solved) this.showResult();
   }
 
   private onResize(): void {
@@ -134,7 +146,13 @@ export class PlayScene extends Phaser.Scene {
   private async run(cmd: Command): Promise<void> {
     const view = this.view;
     if (!view) return;
+    if (cmd === 'menu') {
+      this.scene.start('menu', { browse: true });
+      return;
+    }
     if (cmd === 'restart') {
+      this.result?.destroy();
+      this.result = undefined;
       this.session = restart(this.session);
       await view.loopReset(this.session.state);
       return;
@@ -162,8 +180,9 @@ export class PlayScene extends Phaser.Scene {
     }
     if (s.solved) {
       this.refreshControls();
+      saveProgress(recordSolve(loadProgress(), this.room.id, loopsUsed(s)));
       await view.celebrate(loopsUsed(s), this.room.par);
-      this.events.emit('solved', { room: this.room, loops: loopsUsed(s) });
+      this.showResult();
       return;
     }
     if (isLoopOver(s)) {
@@ -171,6 +190,22 @@ export class PlayScene extends Phaser.Scene {
       this.session = nextLoop(this.session);
       await view.loopReset(this.session.state);
     }
+  }
+
+  private showResult(): void {
+    this.result?.destroy();
+    this.result = new ResultPanel(
+      this,
+      {
+        loops: loopsUsed(this.session.state),
+        par: this.room.par,
+        hasNext: this.index < CAMPAIGN.length - 1,
+      },
+      (a: ResultAction) => {
+        if (a === 'next') this.scene.restart({ index: this.index + 1 });
+        else this.command(a);
+      },
+    );
   }
 
   private refreshControls(): void {

@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Milestone 3: exact solver (`npm run solve`, ASCII frames, `--write` stores par), validator for
+  every room file, 10 solver-checked rooms (par 2 for rooms 1-8, par 3 for 9-10), room select
+  with stars (par / +1 / +2), result panel, versioned progress in localStorage, next room unlocks
+  after a solve. First launch goes straight into room 1.
+
 - Milestone 2: playable room. `PlayScene` + `RoomView` draw the grid, walls, plates, doors, exit,
   the live player and numbered colour-coded ghosts, a step bar and loop dots. Input: arrows/WASD,
   space (wait), Z (undo within the loop), R (restart), swipe, tap-adjacent-tile, icon buttons.
