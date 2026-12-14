@@ -1,0 +1,9 @@
+{
+  "id": "room-025",
+  "name": "Shield",
+  "loopLength": 8,
+  "par": 2,
+  "grid": ["#########", "#a#A#####", "#S....AE#", "#########", "#########", "#########"],
+  "lasers": [{ "x": 3, "y": 0, "dir": "down" }],
+  "solution": ["WWWUWWWW", "RRRRRR"]
+}

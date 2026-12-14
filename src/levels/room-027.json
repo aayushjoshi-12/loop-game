@@ -1,0 +1,9 @@
+{
+  "id": "room-027",
+  "name": "Into the light",
+  "loopLength": 8,
+  "par": 2,
+  "grid": ["#########", "#S..*.a.#", "#.###A###", "#.###B###", "#b###E###", "#########"],
+  "lasers": [{ "x": 8, "y": 1, "dir": "left" }],
+  "solution": ["WWDDDWWW", "RRRRDDD"]
+}

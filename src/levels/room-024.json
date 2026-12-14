@@ -1,0 +1,9 @@
+{
+  "id": "room-024",
+  "name": "Beam",
+  "loopLength": 10,
+  "par": 1,
+  "grid": ["#######", "#S....#", "#.*...#", "#.....#", "#....E#", "#######"],
+  "lasers": [{ "x": 0, "y": 3, "dir": "right" }],
+  "solution": ["RDDRDRR"]
+}

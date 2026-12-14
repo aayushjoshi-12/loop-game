@@ -1,0 +1,8 @@
+{
+  "id": "room-020",
+  "name": "Roundabout",
+  "loopLength": 14,
+  "par": 2,
+  "grid": ["########", "#S>>>>.#", "#^####v#", "#^#E#.v#", "#^#A#a.#", "#^<<<<.#", "########"],
+  "solution": ["WWWRRRRRDDDLWW", "RRRRRDDDDLLLUU"]
+}

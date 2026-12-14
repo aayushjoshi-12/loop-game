@@ -1,0 +1,9 @@
+{
+  "id": "daily-013",
+  "name": "Eclipse",
+  "loopLength": 10,
+  "par": 3,
+  "grid": ["##########", "####A###a#", "####....^#", "#E..<A..S#", "##########", "##########"],
+  "lasers": [{ "x": 4, "y": 0, "dir": "down" }],
+  "solution": ["WWWUUWWWWW", "ULLLLWWWWW", "WWWLLLLLLL"]
+}

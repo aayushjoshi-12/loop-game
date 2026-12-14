@@ -1,0 +1,17 @@
+{
+  "id": "daily-003",
+  "name": "Umbrella",
+  "loopLength": 12,
+  "par": 2,
+  "grid": [
+    "#########",
+    "#a.....S#",
+    "#.###*#.#",
+    "#.....###",
+    "#A#######",
+    "#E#######",
+    "#########"
+  ],
+  "lasers": [{ "x": 6, "y": 3, "dir": "left" }],
+  "solution": ["LLDULLLLWWWW", "LLLLLLDDDD"]
+}

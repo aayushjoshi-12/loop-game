@@ -1,0 +1,16 @@
+{
+  "id": "daily-014",
+  "name": "Tandem",
+  "loopLength": 16,
+  "par": 2,
+  "grid": [
+    "#########",
+    "#a...S..#",
+    "####.##*#",
+    "####.##.#",
+    "####A##.#",
+    "####E##a#",
+    "#########"
+  ],
+  "solution": ["WWWWWWWWWLLLLWWW", "RRDDDUUULLLDDDD"]
+}

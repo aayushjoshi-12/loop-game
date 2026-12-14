@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- Milestone 6: boxes, one-way tiles and lasers; campaign grown to 30 solver-checked rooms (new
+  element about every 10 rooms) plus 14 Daily Loop rooms; Daily Loop with streak (one missed day
+  forgiven); spoiler-free share text; server-free friend links (Finish my loop / Beat my loops);
+  progress v2 with migration; Capacitor Android project. Every room stores its par solution, which
+  powers the new hint ghost.
+
 - Milestone 5: replay exporter. After a solve, the camera button opens a 1080x1920 preview that is
   re-simulated from the recorded inputs (`core/replay.ts`), with two modes: all loops together, and
   fail-then-fix (loop 1 alone, then the final loop). Records with MediaRecorder (WebM VP9/VP8, MP4

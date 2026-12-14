@@ -1,0 +1,17 @@
+{
+  "id": "room-028",
+  "name": "Cover",
+  "loopLength": 12,
+  "par": 2,
+  "grid": [
+    "#########",
+    "#S......#",
+    "#.#*###.#",
+    "#.#.....#",
+    "#a#####A#",
+    "#######E#",
+    "#########"
+  ],
+  "lasers": [{ "x": 2, "y": 3, "dir": "right" }],
+  "solution": ["RRDULLDDDWWW", "WRRRRRRDDDD"]
+}

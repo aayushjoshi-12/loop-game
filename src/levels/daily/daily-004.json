@@ -1,0 +1,18 @@
+{
+  "id": "daily-004",
+  "name": "Slide",
+  "loopLength": 16,
+  "par": 3,
+  "grid": [
+    "##########",
+    "#S......a#",
+    "####*###.#",
+    "####v###.#",
+    "####.....#",
+    "#######A##",
+    "#######E##",
+    "##########"
+  ],
+  "lasers": [{ "x": 3, "y": 4, "dir": "right" }],
+  "solution": ["WWWWRRRDDWWWWWWW", "WWWWRRRRRRRWWWWW", "RRRRRRRDDDLDD"]
+}

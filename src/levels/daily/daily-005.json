@@ -1,0 +1,17 @@
+{
+  "id": "daily-005",
+  "name": "Shift change",
+  "loopLength": 14,
+  "par": 2,
+  "grid": [
+    "#########",
+    "#b..S..a#",
+    "####.####",
+    "#...A>>.#",
+    "#.#####.#",
+    "#.#...#B#",
+    "#.#...#E#",
+    "#########"
+  ],
+  "solution": ["RRRLLLLLLWWWWW", "WWDDWRRRDDD"]
+}

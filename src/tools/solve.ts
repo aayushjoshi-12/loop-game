@@ -1,10 +1,11 @@
 // npm run solve -- src/levels/<file>.json [--write] [--max-loops N] [--budget N]
-// Proves a room solvable, prints its par and the solution as ASCII frames. --write stores par.
+// Proves a room solvable, prints its par and the solution as ASCII frames.
+// --write stores par and the solution (used by the hint ghost).
 import { readFileSync, writeFileSync } from 'node:fs';
 import { format, resolveConfig } from 'prettier';
 import { roomToAscii } from '../core/ascii';
 import { endLoop, loopsUsed, newGame, playLoops, step, type GameState } from '../core/game';
-import { parseRoom } from '../core/room';
+import { parseRoom, solutionStrings } from '../core/room';
 import type { Action, Room, RoomJson } from '../core/types';
 import { solve } from './solver';
 
@@ -63,9 +64,9 @@ if (!check.solved || loopsUsed(check) !== res.par) {
 printSolution(room, res.loops);
 
 if (args.includes('--write')) {
-  // par is dropped from `others` on purpose: it is rewritten below.
+  // par and solution are dropped from `others` on purpose: they are rewritten below.
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { id, name, loopLength, grid, par: _old, ...others } = json;
+  const { id, name, loopLength, grid, par: _old, solution: _oldSolution, ...others } = json;
   const out = {
     id,
     ...(name !== undefined ? { name } : {}),
@@ -73,10 +74,11 @@ if (args.includes('--write')) {
     par: res.par,
     grid,
     ...others,
+    solution: solutionStrings(res.loops),
   };
   const config = (await resolveConfig(file)) ?? {};
   writeFileSync(file, await format(JSON.stringify(out), { ...config, parser: 'json' }));
-  console.log(`wrote par ${res.par} to ${file}`);
+  console.log(`wrote par ${res.par} and solution to ${file}`);
 }
 
 function printSolution(r: Room, loops: Action[][]): void {

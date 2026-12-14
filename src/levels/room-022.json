@@ -1,0 +1,18 @@
+{
+  "id": "room-022",
+  "name": "Two traps",
+  "loopLength": 22,
+  "par": 3,
+  "grid": [
+    "#########",
+    "#...S...#",
+    "#v##.##v#",
+    "#a##.##b#",
+    "####A####",
+    "####.####",
+    "####B####",
+    "####E####",
+    "#########"
+  ],
+  "solution": ["WWRRRDDWWWWWWWWWWWWWWW", "LLLDDWWWWWWWWWWWWWWWWW", "WWWDDDDDD"]
+}

@@ -1,0 +1,17 @@
+{
+  "id": "room-019",
+  "name": "No way back",
+  "loopLength": 20,
+  "par": 3,
+  "grid": [
+    "#########",
+    "#...S...#",
+    "#v##.##.#",
+    "#a##.##b#",
+    "####A####",
+    "####B####",
+    "####E####",
+    "#########"
+  ],
+  "solution": ["WRRRDDWWWWWWWWWWWWWW", "LLLDDWWWWWWWWWWWWWWW", "WWWDDDDD"]
+}

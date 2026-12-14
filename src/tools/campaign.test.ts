@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { parseRoom } from '../core';
-import { CAMPAIGN } from '../levels';
+import { parseRoom, playLoops } from '../core';
+import { CAMPAIGN, DAILY } from '../levels';
 import { solve } from './solver';
 
 describe('campaign rooms', () => {
@@ -12,6 +12,15 @@ describe('campaign rooms', () => {
       const result = solve(room, { maxLoops: (room.par ?? 0) + 1 });
       expect(result.status).toBe('solved');
       if (result.status === 'solved') expect(result.par).toBe(room.par);
+    },
+  );
+
+  it.each([...CAMPAIGN, ...DAILY].map((r) => [r.id, r] as const))(
+    '%s stores a par solution for the hint ghost that replays to a solve',
+    (_id, json) => {
+      const room = parseRoom(json);
+      expect(room.solution).toHaveLength(room.par ?? -1);
+      expect(playLoops(room, room.solution ?? []).solved).toBe(true);
     },
   );
 });

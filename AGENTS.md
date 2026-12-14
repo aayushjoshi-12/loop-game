@@ -95,7 +95,8 @@ chars: `#` wall, `.` floor, `S` start, `E` exit, `a`-`h` plate, `A`-`H` door, `*
 reports `capped` rather than guess. **It treats ghosts as interchangeable
 (`GHOSTS_INTERCHANGEABLE`)**, which is only sound while actors never block or push each other:
 switch it off when adding boxes or paradox tiles. Every campaign room's stored `par` is
-re-checked by `src/tools/campaign.test.ts`. `npm run solve -- <file> --write` stores par.
+re-checked by `src/tools/campaign.test.ts`. `npm run solve -- <file> --write` stores par and the
+solution (`"solution": ["RRW..."]`, used by the hint ghost). Re-run it after editing any room.
 
 ## Directory map
 
@@ -112,7 +113,7 @@ re-checked by `src/tools/campaign.test.ts`. `npm run solve -- <file> --write` st
 │   ├── core/                     # pure deterministic rules, unit tested (*.test.ts next to code)
 │   ├── render/                   # draws core state (Phaser)
 │   ├── scenes/                   # Phaser scenes; input -> core actions
-│   ├── levels/                   # room JSON files; index.ts = CAMPAIGN order (room-NNN)
+│   ├── levels/                   # room JSON; index.ts = CAMPAIGN order (room-NNN); daily/ = Daily Loop list
 │   ├── analytics/                # event wrapper: track(); sinks (console dev, provider prod)
 │   ├── platform/                 # browser adapters (localStorage progress)
 │   └── tools/                    # solver + validator (Node via tsx, also used in tests)

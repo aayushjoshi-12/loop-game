@@ -1,0 +1,9 @@
+{
+  "id": "room-026",
+  "name": "Stand in the dark",
+  "loopLength": 12,
+  "par": 2,
+  "grid": ["##########", "#a...A####", "#.###.####", "#S.A...E.#", "##########", "##########"],
+  "lasers": [{ "x": 5, "y": 0, "dir": "down" }],
+  "solution": ["UUWDWWWWWWWW", "WRRRRRR"]
+}

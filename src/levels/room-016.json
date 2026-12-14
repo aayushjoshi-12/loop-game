@@ -1,0 +1,8 @@
+{
+  "id": "room-016",
+  "name": "Hand off",
+  "loopLength": 12,
+  "par": 2,
+  "grid": ["########", "#S.*.a.#", "#.######", "#..A..E#", "########", "########"],
+  "solution": ["RRRWWWWWWWWW", "DDRRRRR"]
+}

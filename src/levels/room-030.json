@@ -1,0 +1,9 @@
+{
+  "id": "room-030",
+  "name": "Last loop",
+  "loopLength": 10,
+  "par": 3,
+  "grid": ["##########", "#b###B####", "#^....####", "#S..B>..E#", "##########", "##########"],
+  "lasers": [{ "x": 5, "y": 0, "dir": "down" }],
+  "solution": ["WWWUUWWWWW", "URRRRWWWWW", "WWWRRRRRRR"]
+}

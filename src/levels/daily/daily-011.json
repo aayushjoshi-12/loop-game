@@ -1,0 +1,9 @@
+{
+  "id": "daily-011",
+  "name": "Spotlight",
+  "loopLength": 8,
+  "par": 2,
+  "grid": ["#########", "#S..*.a.#", "#v###A###", "#b###B###", "#####E###", "#########"],
+  "lasers": [{ "x": 6, "y": 0, "dir": "down" }],
+  "solution": ["WWWDDWWW", "RRRRDDD"]
+}

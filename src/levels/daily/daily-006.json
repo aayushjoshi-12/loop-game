@@ -1,0 +1,17 @@
+{
+  "id": "daily-006",
+  "name": "Ballast",
+  "loopLength": 22,
+  "par": 2,
+  "grid": [
+    "##########",
+    "#S..*..a.#",
+    "#.########",
+    "#...*.a..#",
+    "#.########",
+    "#.......A#",
+    "########E#",
+    "##########"
+  ],
+  "solution": ["RRRRRLLLLLDDRRRRWWWWWW", "WWWWWWDDDDRRRRRRRD"]
+}

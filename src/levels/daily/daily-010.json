@@ -1,0 +1,17 @@
+{
+  "id": "daily-010",
+  "name": "Bucket line",
+  "loopLength": 22,
+  "par": 3,
+  "grid": [
+    "##########",
+    "#S.....a.#",
+    "#.########",
+    "#..A...b.#",
+    "#.########",
+    "#B.......#",
+    "########E#",
+    "##########"
+  ],
+  "solution": ["WWWDDRRRRRRWWWWWWWWWWW", "RRRRRRWWWWWWWWWWWWWWWW", "WWWWWWWWDDDDRRRRRRRD"]
+}

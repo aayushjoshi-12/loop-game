@@ -1,0 +1,16 @@
+{
+  "id": "daily-002",
+  "name": "Pitfall",
+  "loopLength": 18,
+  "par": 2,
+  "grid": [
+    "#########",
+    "#a..S...#",
+    "#.##.##v#",
+    "#.##.##b#",
+    "#.##A####",
+    "#...B..E#",
+    "#########"
+  ],
+  "solution": ["WWWWRRRDDWWWWWWWWW", "LLLDDDDRRRRRR"]
+}

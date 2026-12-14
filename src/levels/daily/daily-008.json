@@ -1,0 +1,8 @@
+{
+  "id": "daily-008",
+  "name": "Gate",
+  "loopLength": 20,
+  "par": 2,
+  "grid": ["#########", "#.a<*..S#", "#######.#", "#######.#", "#E....A.#", "#########"],
+  "solution": ["LLLLWWWWWWWWWWWWWWWW", "WDDDLLLLLL"]
+}

@@ -1,0 +1,17 @@
+{
+  "id": "room-029",
+  "name": "Chute",
+  "loopLength": 14,
+  "par": 2,
+  "grid": [
+    "#########",
+    "#S.....##",
+    "###*##.##",
+    "###v##.##",
+    "###....##",
+    "######E##",
+    "#########"
+  ],
+  "lasers": [{ "x": 2, "y": 4, "dir": "right" }],
+  "solution": ["WWWRRDDWWWWWWW", "RRRRRDDDD"]
+}

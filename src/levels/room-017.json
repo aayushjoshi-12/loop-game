@@ -1,0 +1,8 @@
+{
+  "id": "room-017",
+  "name": "Leave it",
+  "loopLength": 9,
+  "par": 2,
+  "grid": ["#########", "#S.*..a.#", "#.###b###", "#.#######", "#....ABE#", "#########"],
+  "solution": ["WWRRRRDWW", "DDDRRRRRR"]
+}

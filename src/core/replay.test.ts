@@ -47,6 +47,6 @@ describe('replay', () => {
     expect(first).toHaveLength(9);
     expect(hintTrack(withSol, 1)?.[5]).toEqual(withSol.exit);
     expect(hintTrack(withSol, 2)).toBeUndefined();
-    expect(hintTrack(room, 0)).toBeUndefined();
+    expect(hintTrack(parseRoom({ ...room001, solution: [] }), 0)).toBeUndefined();
   });
 });

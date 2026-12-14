@@ -1,0 +1,8 @@
+{
+  "id": "daily-007",
+  "name": "Drop and go",
+  "loopLength": 10,
+  "par": 2,
+  "grid": ["#########", "#.a..*.S#", "####b##.#", "#######.#", "#E.BA...#", "#########"],
+  "solution": ["LLLLRDWWWW", "DDDLLLLLL"]
+}

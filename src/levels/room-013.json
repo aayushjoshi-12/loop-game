@@ -1,0 +1,17 @@
+{
+  "id": "room-013",
+  "name": "Heavy door",
+  "loopLength": 16,
+  "par": 2,
+  "grid": [
+    "##########",
+    "#S.*.a...#",
+    "#.########",
+    "#.......b#",
+    "#####A####",
+    "#####B####",
+    "#####E####",
+    "##########"
+  ],
+  "solution": ["WWWWDDRRRRRRRWWW", "RRRLLLDDRRRRDDD"]
+}

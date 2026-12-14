@@ -1,0 +1,8 @@
+{
+  "id": "room-012",
+  "name": "Dead weight",
+  "loopLength": 10,
+  "par": 1,
+  "grid": ["########", "#S.*.a.#", "#......#", "###A####", "#..E...#", "########"],
+  "solution": ["RRRDLDD"]
+}

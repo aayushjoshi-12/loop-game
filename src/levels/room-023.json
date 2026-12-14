@@ -1,0 +1,17 @@
+{
+  "id": "room-023",
+  "name": "Long way",
+  "loopLength": 18,
+  "par": 2,
+  "grid": [
+    "#########",
+    "#S<a....#",
+    "#.#####^#",
+    "#.#####^#",
+    "#.......#",
+    "#####A###",
+    "#####E###",
+    "#########"
+  ],
+  "solution": ["DDDRRRRRRUUULLLLWW", "WWWWWWWWWDDDRRRRDD"]
+}
