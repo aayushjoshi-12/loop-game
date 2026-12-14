@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { endLoop, isLoopOver, loopsUsed, newGame, playLoops, step, type GameState } from './game';
+import {
+  activePlates,
+  endLoop,
+  isLoopOver,
+  loopsUsed,
+  newGame,
+  playLoops,
+  step,
+  type GameState,
+} from './game';
 import { parseRoom } from './room';
 import { ACTIONS, type Action } from './types';
 import room001 from '../levels/room-001.json';
@@ -68,6 +77,12 @@ describe('plates and doors', () => {
     s = step(s, 'down'); // player leaves the doorway: now it closes
     expect(s.playerPos).toEqual({ x: 2, y: 4 });
     expect(s.openDoors).toEqual([false]);
+  });
+
+  it('reports which plates are active', () => {
+    const s = run(newGame(doorRoom), ['right', 'right']);
+    expect(activePlates(s)).toEqual([true]);
+    expect(activePlates(step(s, 'down'))).toEqual([false]);
   });
 
   it('a door with several plates opens only when all are active', () => {

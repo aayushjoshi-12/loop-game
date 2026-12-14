@@ -1,0 +1,33 @@
+/** Flat, abstract palette. Ghost colours are distinct from link (plate/door) colours. */
+export const THEME = {
+  bg: 0x14161c,
+  floor: 0x222631,
+  floorLine: 0x2b3040,
+  wall: 0x3b4254,
+  wallTop: 0x4a5368,
+  exit: 0x7cffb2,
+  player: 0xffffff,
+  hud: 0x2b3040,
+  hudFill: 0xe8ecf4,
+  hudDim: 0x4a5368,
+  star: 0xffd54f,
+  button: 0x2b3040,
+  buttonIcon: 0xc8d0e0,
+} as const;
+
+export const GHOST_COLORS = [
+  0x6ec6ff, 0xff8a65, 0xb388ff, 0x81c784, 0xf06292, 0x4dd0e1, 0xffb74d, 0x9575cd,
+] as const;
+
+export const LINK_COLORS: Record<string, number> = {
+  a: 0xe0b040,
+  b: 0x40c0a0,
+  c: 0xd060a0,
+  d: 0x8fa8ff,
+};
+
+export const ghostColor = (i: number): number => GHOST_COLORS[i % GHOST_COLORS.length] ?? 0xffffff;
+export const linkColor = (link: string): number => LINK_COLORS[link] ?? 0xc0c0c0;
+
+/** Animation timings in ms. */
+export const TIMING = { step: 120, undo: 80, loopReset: 400, bump: 90 } as const;

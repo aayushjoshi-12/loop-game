@@ -103,6 +103,12 @@ export function playLoops(room: Room, loops: readonly (readonly Action[])[]): Ga
   return state;
 }
 
+/** Plate active flags, parallel to room.plates: active while any actor stands on it. */
+export function activePlates(state: GameState): boolean[] {
+  const actors = [...state.ghostPos, state.playerPos];
+  return state.room.plates.map((p) => actors.some((a) => samePos(a, p.pos)));
+}
+
 function isBlocked(room: Room, openDoors: readonly boolean[], pos: Pos): boolean {
   if (pos.x < 0 || pos.y < 0 || pos.x >= room.width || pos.y >= room.height) return true;
   if (room.walls.some((w) => samePos(w, pos))) return true;

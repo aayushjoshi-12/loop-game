@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
-import { BootScene } from './scenes/BootScene';
+import { PlayScene } from './scenes/PlayScene';
 
-new Phaser.Game({
+const game = new Phaser.Game({
   type: Phaser.AUTO,
   parent: 'game',
   backgroundColor: '#14161c',
@@ -10,5 +10,10 @@ new Phaser.Game({
     width: window.innerWidth,
     height: window.innerHeight,
   },
-  scene: [BootScene],
+  render: { antialias: true },
+  scene: [PlayScene],
 });
+
+if (import.meta.env.DEV) {
+  (window as unknown as { game: Phaser.Game }).game = game;
+}
