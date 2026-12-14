@@ -3,7 +3,7 @@ import { DPR } from './dpr';
 import { iconButton } from './icons';
 import type { Layout } from './layout';
 
-export type ControlId = 'menu' | 'undo' | 'wait' | 'restart' | 'share';
+export type ControlId = 'menu' | 'undo' | 'wait' | 'restart' | 'hint' | 'share';
 
 /** Bottom row of icon buttons (no text). */
 export class Controls {
@@ -12,7 +12,7 @@ export class Controls {
 
   constructor(scene: Phaser.Scene, layout: Layout, onPress: (id: ControlId) => void) {
     const { controls } = layout;
-    const ids: ControlId[] = ['menu', 'undo', 'wait', 'restart', 'share'];
+    const ids: ControlId[] = ['menu', 'undo', 'wait', 'restart', 'hint', 'share'];
     const size = Math.round(
       Math.min(
         controls.h * 0.72,

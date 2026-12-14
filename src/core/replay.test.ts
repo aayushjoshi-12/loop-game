@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { act, newSession, nextLoop } from './session';
 import { parseRoom } from './room';
-import { replaySegments, traceLoop } from './replay';
+import { hintTrack, replaySegments, traceLoop } from './replay';
 import type { Action } from './types';
 import room001 from '../levels/room-001.json';
 
@@ -33,5 +33,20 @@ describe('replay', () => {
 
   it('stops tracing at the solve', () => {
     expect(traceLoop(room, [loop1], [...final, 'up', 'up'])).toHaveLength(6);
+  });
+
+  it('hint track follows each solution loop in the solved world', () => {
+    const withSol = parseRoom({ ...room001, solution: ['RRRWWWWW', 'DRRDD'] });
+    const first = hintTrack(withSol, 0);
+    expect(first?.slice(0, 4)).toEqual([
+      { x: 1, y: 1 },
+      { x: 2, y: 1 },
+      { x: 3, y: 1 },
+      { x: 4, y: 1 },
+    ]);
+    expect(first).toHaveLength(9);
+    expect(hintTrack(withSol, 1)?.[5]).toEqual(withSol.exit);
+    expect(hintTrack(withSol, 2)).toBeUndefined();
+    expect(hintTrack(room, 0)).toBeUndefined();
   });
 });

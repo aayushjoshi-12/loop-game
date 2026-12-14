@@ -39,6 +39,8 @@ export class RoomView {
   private readonly ghosts: Actor[] = [];
   private readonly player: Actor;
   private readonly exitGlow: Phaser.GameObjects.Arc;
+  private hintGhost: Phaser.GameObjects.Arc | undefined;
+  private hintTrack: readonly Pos[] | undefined;
   /** A friend's loop count, drawn as outline dots after yours ("Beat my loops"). */
   target: number | undefined;
 
@@ -105,6 +107,7 @@ export class RoomView {
       box: this.boxes[i],
       ...tileCenter(this.layout, p),
     }));
+    void this.placeHint(state, duration);
     if (duration <= 0) {
       for (const { actor, x, y } of targets) actor.container.setPosition(x, y);
       for (const { box, x, y } of boxTargets) box?.setPosition(x, y);
@@ -123,6 +126,35 @@ export class RoomView {
       ),
     ]);
     this.drawLasers(state);
+  }
+
+  /** Show (or hide with undefined) a faint hint ghost following `track` step by step. */
+  setHint(track: readonly Pos[] | undefined, state: GameState): void {
+    this.hintTrack = track;
+    if (!track) {
+      this.hintGhost?.destroy();
+      this.hintGhost = undefined;
+      return;
+    }
+    if (!this.hintGhost) {
+      const p = tileCenter(this.layout, track[0] ?? this.room.start);
+      this.hintGhost = this.scene.add.circle(p.x, p.y, this.layout.tile * 0.26, THEME.exit, 0.18);
+      this.hintGhost.setStrokeStyle(Math.max(2, this.layout.tile * 0.04), THEME.exit, 0.7);
+      this.actorLayer.addAt(this.hintGhost, 0);
+    }
+    this.placeHint(state, 0);
+  }
+
+  private placeHint(state: GameState, duration: number): Promise<void> {
+    const ghost = this.hintGhost;
+    const pos = this.hintTrack?.[Math.min(state.step, (this.hintTrack?.length ?? 1) - 1)];
+    if (!ghost || !pos) return Promise.resolve();
+    const c = tileCenter(this.layout, pos);
+    if (duration <= 0) {
+      ghost.setPosition(c.x, c.y);
+      return Promise.resolve();
+    }
+    return tween(this.scene, { targets: ghost, x: c.x, y: c.y, ease: 'Quad.Out' }, duration);
   }
 
   /** Nudge the player toward a blocked direction: feedback that the move did nothing. */

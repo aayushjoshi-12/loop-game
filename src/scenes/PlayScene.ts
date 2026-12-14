@@ -5,6 +5,7 @@ import {
   currentStreak,
   dailyIndex,
   dailyNumber,
+  hintTrack,
   isLoopOver,
   loopsUsed,
   newSession,
@@ -36,7 +37,7 @@ import { TIMING } from '../render/theme';
 import { ReplayOverlay } from './ReplayOverlay';
 import { keyCommand, SWIPE_MIN, swipeDirection, tapAction } from './input';
 
-type Command = Action | 'undo' | 'restart' | 'menu' | 'share';
+type Command = Action | 'undo' | 'restart' | 'menu' | 'share' | 'hint';
 
 const DIRS: Record<Action, { x: number; y: number }> = {
   up: { x: 0, y: -1 },
@@ -75,6 +76,8 @@ export class PlayScene extends Phaser.Scene {
   private busy = false;
   private queued: Command | undefined;
   private hint: HintArrow | undefined;
+  /** Hint ghost on for this room (toggled by the hint button). */
+  private hintOn = false;
   private showHint = false;
   private roomStartedAt = 0;
   /** A quit is reported once per attempt; any new input re-arms it. */
@@ -103,6 +106,7 @@ export class PlayScene extends Phaser.Scene {
     const campaignAt = CAMPAIGN.findIndex((r) => r.id === this.room.id);
     if (campaignAt >= 0) this.index = campaignAt;
     this.result = undefined;
+    this.hintOn = false;
     this.session = newSession(this.room, this.kind === 'finish' ? (this.friend?.loops ?? []) : []);
     this.busy = false;
     this.queued = undefined;
@@ -174,6 +178,7 @@ export class PlayScene extends Phaser.Scene {
     if (this.kind === 'beat') this.view.target = this.friend?.loops.length;
     this.controls = new Controls(this, this.layout, (id: ControlId) => this.command(id));
     void this.view.sync(this.session.state, 0);
+    this.refreshHintGhost();
     this.hint?.setLayout(this.layout);
     this.updateHint();
     this.refreshControls();
@@ -213,6 +218,14 @@ export class PlayScene extends Phaser.Scene {
       await this.shareProgress();
       return;
     }
+    if (cmd === 'hint') {
+      this.hintOn = !this.hintOn && this.room.solution !== undefined;
+      if (this.hintOn) {
+        analytics.track({ name: 'hint', room: this.room.id, loop: loopsUsed(this.session.state) });
+      }
+      this.refreshHintGhost();
+      return;
+    }
     if (cmd === 'restart') {
       this.result?.destroy();
       this.result = undefined;
@@ -222,6 +235,7 @@ export class PlayScene extends Phaser.Scene {
         loops: loopsUsed(this.session.state),
       });
       this.session = restart(this.session);
+      this.refreshHintGhost();
       await view.loopReset(this.session.state);
       return;
     }
@@ -280,6 +294,7 @@ export class PlayScene extends Phaser.Scene {
         room: this.room.id,
         loop: loopsUsed(this.session.state),
       });
+      this.refreshHintGhost();
       await view.loopReset(this.session.state);
       this.updateHint();
     }
@@ -401,10 +416,18 @@ export class PlayScene extends Phaser.Scene {
     return this.replay;
   }
 
+  /** The hint ghost shows the stored solution's loop for the loop you are on. */
+  private refreshHintGhost(): void {
+    const st = this.session.state;
+    const track = this.hintOn && !st.solved ? hintTrack(this.room, st.ghosts.length) : undefined;
+    this.view?.setHint(track, st);
+  }
+
   private refreshControls(): void {
     const solved = this.session.state.solved;
     this.controls?.setEnabled('undo', canUndo(this.session));
     this.controls?.setEnabled('wait', !solved);
     this.controls?.setEnabled('share', !solved && this.session.state.ghosts.length > 0);
+    this.controls?.setEnabled('hint', !solved && this.room.solution !== undefined);
   }
 }

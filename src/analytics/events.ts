@@ -14,7 +14,8 @@ export type AnalyticsEvent =
   | { name: 'room_quit'; room: string; loops: number; steps: number; seconds: number }
   | { name: 'loop_reset'; room: string; loop: number }
   | { name: 'undo'; room: string; loop: number; step: number }
-  | { name: 'restart'; room: string; loops: number };
+  | { name: 'restart'; room: string; loops: number }
+  | { name: 'hint'; room: string; loop: number };
 
 export interface EventRecord {
   readonly event: AnalyticsEvent;

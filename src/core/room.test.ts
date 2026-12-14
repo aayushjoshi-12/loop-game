@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseRoom, RoomError } from './room';
+import { parseRoom, RoomError, solutionStrings } from './room';
 import room001 from '../levels/room-001.json';
 
 const grid = ['######', '#S.a.#', '#....#', '##A###', '#..E.#', '######'];
@@ -18,6 +18,18 @@ describe('parseRoom', () => {
     expect(room.walls).toHaveLength(36 - 13); // 13 non-wall tiles
     expect(room.name).toBe('t');
     expect(room.par).toBeUndefined();
+  });
+
+  it('parses a stored solution and encodes one', () => {
+    const room = parseRoom({ id: 't', loopLength: 8, grid, solution: ['RRW', 'DRD'] });
+    expect(room.solution).toEqual([
+      ['right', 'right', 'wait'],
+      ['down', 'right', 'down'],
+    ]);
+    expect(solutionStrings(room.solution ?? [])).toEqual(['RRW', 'DRD']);
+    expect(() => parseRoom({ id: 't', loopLength: 8, grid, solution: ['RX'] })).toThrow(
+      /bad move 'X'/,
+    );
   });
 
   it('parses the shipped room-001', () => {

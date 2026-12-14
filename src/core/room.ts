@@ -1,7 +1,20 @@
-import type { DirTile, Direction, LinkedTile, Pos, Room, RoomJson } from './types';
+import type { Action, DirTile, Direction, LinkedTile, Pos, Room, RoomJson } from './types';
 
 const ONE_WAY: Record<string, Direction> = { '>': 'right', '<': 'left', '^': 'up', v: 'down' };
 const DIRECTIONS: readonly Direction[] = ['up', 'down', 'left', 'right'];
+const SOLUTION_CODES: Record<string, Action> = {
+  U: 'up',
+  D: 'down',
+  L: 'left',
+  R: 'right',
+  W: 'wait',
+};
+
+/** Encode loops of actions as solution strings (U D L R W). */
+export function solutionStrings(loops: readonly (readonly Action[])[]): string[] {
+  const code: Record<Action, string> = { up: 'U', down: 'D', left: 'L', right: 'R', wait: 'W' };
+  return loops.map((l) => l.map((a) => code[a]).join(''));
+}
 
 export const ROOM_LIMITS = { minSize: 6, maxSize: 10, minLoop: 8, maxLoop: 30 } as const;
 
@@ -86,6 +99,12 @@ export function parseRoom(json: RoomJson): Room {
     return { pos: { x: l.x, y: l.y }, dir: l.dir };
   });
 
+  const solution = json.solution?.map((loop, i) =>
+    [...loop].map(
+      (ch) => SOLUTION_CODES[ch] ?? fail(`solution loop ${i + 1} has bad move '${ch}'`),
+    ),
+  );
+
   return {
     id,
     name: json.name ?? id,
@@ -101,5 +120,6 @@ export function parseRoom(json: RoomJson): Room {
     boxes,
     oneWays,
     lasers,
+    ...(solution ? { solution } : {}),
   };
 }

@@ -40,6 +40,8 @@ export interface Room {
   readonly oneWays: readonly DirTile[];
   /** Laser emitters (they sit on wall tiles) and the direction they fire. */
   readonly lasers: readonly DirTile[];
+  /** The solver's par solution, one input list per loop, if stored. */
+  readonly solution?: readonly (readonly Action[])[];
 }
 
 /** Room file format in src/levels/*.json. */
@@ -56,4 +58,9 @@ export interface RoomJson {
   readonly grid: readonly string[];
   /** Laser emitters. Each must sit on a `#` tile of the grid. */
   readonly lasers?: readonly { readonly x: number; readonly y: number; readonly dir: Direction }[];
+  /**
+   * A par solution from the solver, one string per loop: U D L R W. Written by
+   * `npm run solve -- <file> --write`; used for the hint ghost.
+   */
+  readonly solution?: readonly string[];
 }
