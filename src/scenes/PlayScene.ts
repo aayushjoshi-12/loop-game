@@ -26,7 +26,7 @@ import { analytics } from '../analytics';
 import { CAMPAIGN, DAILY, findRoom } from '../levels';
 import { linkUrl } from '../platform/links';
 import { shareOrCopy } from '../platform/share';
-import { loadProgress, saveProgress } from '../platform/storage';
+import { loadProfile, loadProgress, saveProgress } from '../platform/storage';
 import { Controls, type ControlId } from '../render/Controls';
 import { HintArrow } from '../render/HintArrow';
 import { computeLayout, tileAt, type Layout } from '../render/layout';
@@ -176,6 +176,7 @@ export class PlayScene extends Phaser.Scene {
     );
     this.view = new RoomView(this, this.room, this.layout);
     if (this.kind === 'beat') this.view.target = this.friend?.loops.length;
+    this.view.trail = loadProfile().trail;
     this.controls = new Controls(this, this.layout, (id: ControlId) => this.command(id));
     void this.view.sync(this.session.state, 0);
     this.refreshHintGhost();

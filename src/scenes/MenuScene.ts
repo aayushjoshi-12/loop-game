@@ -10,7 +10,9 @@ import {
 } from '../core';
 import { CAMPAIGN, DAILY } from '../levels';
 import { todayUtc } from '../platform/clock';
-import { loadProgress } from '../platform/storage';
+import { loadProfile, loadProgress, saveProfile } from '../platform/storage';
+import { PALETTES, TRAIL_STARS, setPalette } from '../render/palettes';
+import { ghostColor } from '../render/theme';
 import { DPR } from '../render/dpr';
 import { drawIcon, drawStar, iconButton } from '../render/icons';
 import { THEME } from '../render/theme';
@@ -57,6 +59,10 @@ export class MenuScene extends Phaser.Scene {
       this.buildDaily(vw / 2, y0, cell);
       y0 += cell;
     }
+    const style = iconButton(this, vw - cell * 0.5, cell * 0.5, cell * 0.5, 'palette', () =>
+      this.openStyles(),
+    );
+    this.root.add(style);
     const order = CAMPAIGN.map((r) => r.id);
 
     CAMPAIGN.forEach((json, i) => {
@@ -137,5 +143,92 @@ export class MenuScene extends Phaser.Scene {
       parts.push(flame, text(sx + size * 0.36, String(streak), '#ff8a65', 0.36));
     }
     this.root?.add(parts);
+  }
+
+  /** Total stars across the campaign: unlocks palettes and the ghost trail. */
+  private totalStars(): number {
+    return CAMPAIGN.reduce((sum, json) => {
+      const best = this.progress.rooms[json.id]?.bestLoops;
+      return best === undefined ? sum : sum + starsFor(best, parseRoom(json).par);
+    }, 0);
+  }
+
+  /** Cosmetics panel: palette swatches (locked ones show the stars needed) and a trail toggle. */
+  private openStyles(): void {
+    const { width: vw, height: vh } = this.scale;
+    const stars = this.totalStars();
+    const profile = loadProfile();
+    const panel = this.add.container(0, 0).setDepth(10);
+    const shade = this.add.rectangle(vw / 2, vh / 2, vw, vh, 0x14161c, 0.85).setInteractive();
+    shade.on('pointerup', () => panel.destroy(true));
+    panel.add(shade);
+    const size = Math.min(vw / (PALETTES.length + 2), 90 * DPR);
+    const items = [
+      ...PALETTES.map((p) => ({ kind: 'palette' as const, p })),
+      { kind: 'trail' as const },
+    ];
+    items.forEach((item, i) => {
+      const x = vw / 2 + (i - (items.length - 1) / 2) * size * 1.25;
+      const y = vh / 2;
+      const need = item.kind === 'palette' ? item.p.stars : TRAIL_STARS;
+      const open = stars >= need;
+      const c = this.add.container(x, y);
+      const g = this.add.graphics();
+      const selected = item.kind === 'palette' ? profile.palette === item.p.id : profile.trail;
+      g.fillStyle(0x2b3040, 1).fillCircle(0, 0, size / 2);
+      if (selected) g.lineStyle(3 * DPR, 0x7cffb2, 1).strokeCircle(0, 0, size / 2);
+      if (item.kind === 'palette') {
+        item.p.colors.slice(0, 3).forEach((col, k) => {
+          const a = Phaser.Math.DegToRad(-90 + k * 120);
+          g.fillStyle(col, open ? 1 : 0.3).fillCircle(
+            Math.cos(a) * size * 0.16,
+            Math.sin(a) * size * 0.16,
+            size * 0.12,
+          );
+        });
+      } else {
+        drawIcon(g, 'trail', size, open ? ghostColor(0) : 0x4a5368);
+      }
+      c.add(g);
+      if (!open) {
+        c.add(
+          this.add
+            .text(0, size * 0.62, `★${need}`, {
+              fontFamily: 'system-ui',
+              fontSize: `${Math.round(size * 0.22)}px`,
+              color: '#ffd54f',
+            })
+            .setOrigin(0.5, 0),
+        );
+      } else {
+        c.setSize(size, size).setInteractive();
+        c.on(
+          'pointerup',
+          (_p: Phaser.Input.Pointer, _x: number, _y: number, e: Phaser.Types.Input.EventData) => {
+            e.stopPropagation();
+            const cur = loadProfile();
+            const next =
+              item.kind === 'palette'
+                ? { ...cur, palette: item.p.id }
+                : { ...cur, trail: !cur.trail };
+            saveProfile(next);
+            setPalette(next.palette);
+            panel.destroy(true);
+            this.build();
+            this.openStyles();
+          },
+        );
+      }
+      panel.add(c);
+    });
+    panel.add(
+      this.add
+        .text(vw / 2, vh / 2 - size * 1.1, `★ ${stars}`, {
+          fontFamily: 'system-ui',
+          fontSize: `${Math.round(size * 0.3)}px`,
+          color: '#ffd54f',
+        })
+        .setOrigin(0.5),
+    );
   }
 }

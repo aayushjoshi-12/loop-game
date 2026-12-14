@@ -1,5 +1,9 @@
 import Phaser from 'phaser';
-import { analytics } from './analytics';
+import { analytics, configureAnalytics } from './analytics';
+import { isChildSafe } from './core';
+import { loadProfile, saveProfile } from './platform/storage';
+import { setPalette } from './render/palettes';
+import { askBirthYear } from './scenes/AgeGate';
 import { DPR } from './render/dpr';
 import { clearHash, readLinkFromHash } from './platform/links';
 import { MenuScene } from './scenes/MenuScene';
@@ -42,6 +46,19 @@ window.addEventListener('resize', () => {
 });
 
 analytics.track({ name: 'session_start' });
+
+// First launch: the neutral age question decides child-safe mode before any event leaves.
+const profile = loadProfile();
+setPalette(profile.palette);
+const year = new Date().getUTCFullYear();
+if (profile.birthYear === undefined) {
+  void askBirthYear(year).then((birthYear) => {
+    saveProfile({ ...profile, birthYear });
+    configureAnalytics({ childSafe: isChildSafe(birthYear, year) });
+  });
+} else {
+  configureAnalytics({ childSafe: isChildSafe(profile.birthYear, year) });
+}
 let ended = false;
 window.addEventListener('pagehide', () => {
   if (ended) return;

@@ -21,6 +21,7 @@
   },
   "dependencies": {
     "@capacitor/core": "^9.2.0",
+    "gameanalytics": "^5.1.0",
     "phaser": "^3.90.0"
   },
   "devDependencies": {

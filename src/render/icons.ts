@@ -12,7 +12,9 @@ export type IconId =
   | 'share'
   | 'watch'
   | 'daily'
-  | 'hint';
+  | 'hint'
+  | 'palette'
+  | 'trail';
 
 /** Draw a text-free icon centred at (0,0) for a button of the given size. */
 export function drawIcon(
@@ -99,6 +101,21 @@ export function drawIcon(
       g.strokeCircle(0, -s * 0.25, s * 0.75);
       g.fillRect(-s * 0.4, s * 0.6, s * 0.8, w);
       g.fillRect(-s * 0.3, s * 0.95, s * 0.6, w);
+      break;
+    case 'palette': // three dots in a ring
+      for (let k = 0; k < 3; k++) {
+        const a = deg(-90 + k * 120);
+        g.fillCircle(Math.cos(a) * s * 0.7, Math.sin(a) * s * 0.7, s * 0.42);
+      }
+      break;
+    case 'trail': // fading dots
+      for (let k = 0; k < 4; k++) {
+        g.fillStyle(color, 1 - k * 0.22).fillCircle(
+          s * 0.9 - k * s * 0.6,
+          0,
+          s * (0.42 - k * 0.07),
+        );
+      }
       break;
     case 'lock':
       g.fillRoundedRect(-s * 0.8, -s * 0.1, s * 1.6, s * 1.2, s * 0.2);

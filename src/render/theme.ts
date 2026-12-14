@@ -1,3 +1,5 @@
+import { activePalette } from './palettes';
+
 /** Flat, abstract palette. Ghost colours are distinct from link (plate/door) colours. */
 export const THEME = {
   bg: 0x14161c,
@@ -19,10 +21,6 @@ export const THEME = {
   buttonIcon: 0xc8d0e0,
 } as const;
 
-export const GHOST_COLORS = [
-  0x6ec6ff, 0xff8a65, 0xb388ff, 0x81c784, 0xf06292, 0x4dd0e1, 0xffb74d, 0x9575cd,
-] as const;
-
 export const LINK_COLORS: Record<string, number> = {
   a: 0xe0b040,
   b: 0x40c0a0,
@@ -30,7 +28,11 @@ export const LINK_COLORS: Record<string, number> = {
   d: 0x8fa8ff,
 };
 
-export const ghostColor = (i: number): number => GHOST_COLORS[i % GHOST_COLORS.length] ?? 0xffffff;
+/** Ghost colour from the active cosmetic palette (see palettes.ts). */
+export const ghostColor = (i: number): number => {
+  const colors = activePalette().colors;
+  return colors[i % colors.length] ?? 0xffffff;
+};
 export const linkColor = (link: string): number => LINK_COLORS[link] ?? 0xc0c0c0;
 
 /** Animation timings in ms. */

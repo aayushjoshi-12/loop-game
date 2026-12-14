@@ -139,8 +139,9 @@ before every commit.** ESLint enforces core purity: no `phaser` import, no `Math
 
 ## Privacy
 
-Never commit secrets. `.env`, `tmp/` are gitignored. Analytics (milestone 4+) must never track or
-target ads at children.
+Never commit secrets. `.env`, `tmp/` are gitignored. Analytics must never track or target ads at
+children: the first-launch age question puts anyone possibly under 16 in child-safe mode (no
+analytics sent). See `docs/adr/0002-analytics-and-child-safety.md`.
 
 ## Where to read more
 

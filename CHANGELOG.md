@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Milestone 7 (account-free part): GameAnalytics sink (lazy-loaded, keys via `VITE_GA_*`), neutral
+  first-launch age question with child-safe mode (under 16: no analytics), ghost colour palettes
+  and ghost trail unlocked by stars, GitHub Pages deploy workflow (`docs/hosting.md`), ADRs 0002 and 0003. Ads, purchases, Steam/Tauri and native builds deferred (ADR 0003).
+
 - Milestone 6: boxes, one-way tiles and lasers; campaign grown to 30 solver-checked rooms (new
   element about every 10 rooms) plus 14 Daily Loop rooms; Daily Loop with streak (one missed day
   forgiven); spoiler-free share text; server-free friend links (Finish my loop / Beat my loops);

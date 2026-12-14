@@ -7,3 +7,4 @@ export * from './replay';
 export * from './daily';
 export * from './link';
 export * from './share';
+export * from './profile';

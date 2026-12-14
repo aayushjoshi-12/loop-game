@@ -41,6 +41,8 @@ export class RoomView {
   private readonly exitGlow: Phaser.GameObjects.Arc;
   private hintGhost: Phaser.GameObjects.Arc | undefined;
   private hintTrack: readonly Pos[] | undefined;
+  /** Cosmetic: fading dots behind ghosts as they move. */
+  trail = false;
   /** A friend's loop count, drawn as outline dots after yours ("Beat my loops"). */
   target: number | undefined;
 
@@ -114,6 +116,7 @@ export class RoomView {
       this.drawLasers(state);
       return;
     }
+    if (this.trail) this.dropTrail();
     const boxMoves = boxTargets.map(({ box, x, y }) =>
       box
         ? tween(this.scene, { targets: box, x, y, ease: 'Quad.Out' }, duration)
@@ -382,6 +385,27 @@ export class RoomView {
       g.lineStyle(tile * 0.16, THEME.laser, 0.25).lineBetween(start.x, start.y, end.x, end.y);
       g.lineStyle(tile * 0.05, THEME.laser, 1).lineBetween(start.x, start.y, end.x, end.y);
     }
+  }
+
+  /** A fading dot where each ghost stands now, left behind as it moves. */
+  private dropTrail(): void {
+    this.ghosts.forEach((g, i) => {
+      const dot = this.scene.add.circle(
+        g.container.x,
+        g.container.y,
+        this.layout.tile * 0.1,
+        ghostColor(i),
+        0.5,
+      );
+      this.actorLayer.addAt(dot, 0);
+      this.scene.tweens.add({
+        targets: dot,
+        alpha: 0,
+        scale: 0.4,
+        duration: 700,
+        onComplete: () => dot.destroy(),
+      });
+    });
   }
 
   private makeBox(p: Pos): Phaser.GameObjects.Container {
