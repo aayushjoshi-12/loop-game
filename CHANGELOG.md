@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- Milestone 4: analytics wrapper (`src/analytics`) with session_start/end, room_start/complete/quit,
+  loop_reset, undo, restart; console sink in dev, no-op in production until a provider is chosen.
+  Text-free hint arrow in room 1 (plate in loop 1, exit after). Renders at device pixel ratio
+  (capped 2x) for sharp phones; touch/zoom/overscroll locked. `make zip` + `docs/itch-upload.md`.
+  Measured: 60 fps steady with 4x CPU throttle on a phone viewport; zip is ~320 KB.
+
 - Milestone 3: exact solver (`npm run solve`, ASCII frames, `--write` stores par), validator for
   every room file, 10 solver-checked rooms (par 2 for rooms 1-8, par 3 for 9-10), room select
   with stars (par / +1 / +2), result panel, versioned progress in localStorage, next room unlocks

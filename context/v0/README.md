@@ -42,5 +42,5 @@ input -> Action -> core.step(state) [ghosts oldest-first, live player, world upd
 ## Open decisions
 
 - D1: Solver search strategy and caps (milestone 3).
-- D2: Analytics backend, GameAnalytics vs Firebase (milestone 4).
+- D2: Analytics backend, GameAnalytics vs Firebase (milestone 4). Wrapper built; provider pending owner.
 - D3: Friend link encoding format (milestone 6).

@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { DPR } from './dpr';
 import { iconButton } from './icons';
 import type { Layout } from './layout';
 
@@ -11,7 +12,7 @@ export class Controls {
 
   constructor(scene: Phaser.Scene, layout: Layout, onPress: (id: ControlId) => void) {
     const { controls } = layout;
-    const size = Math.round(Math.min(controls.h * 0.72, 72));
+    const size = Math.round(Math.min(controls.h * 0.72, 72 * DPR));
     const gap = size * 0.45;
     const ids: ControlId[] = ['menu', 'undo', 'wait', 'restart'];
     const totalW = ids.length * size + (ids.length - 1) * gap;

@@ -14,14 +14,17 @@ import {
   type Room,
   type Session,
 } from '../core';
+import { analytics } from '../analytics';
 import { CAMPAIGN } from '../levels';
 import { loadProgress, saveProgress } from '../platform/storage';
 import { Controls, type ControlId } from '../render/Controls';
+import { HintArrow } from '../render/HintArrow';
 import { computeLayout, tileAt, type Layout } from '../render/layout';
 import { ResultPanel, type ResultAction } from '../render/ResultPanel';
+import { DPR } from '../render/dpr';
 import { RoomView } from '../render/RoomView';
 import { TIMING } from '../render/theme';
-import { keyCommand, swipeDirection, tapAction } from './input';
+import { keyCommand, SWIPE_MIN, swipeDirection, tapAction } from './input';
 
 type Command = Action | 'undo' | 'restart' | 'menu';
 
@@ -52,6 +55,11 @@ export class PlayScene extends Phaser.Scene {
   private controls?: Controls;
   private busy = false;
   private queued: Command | undefined;
+  private hint: HintArrow | undefined;
+  private showHint = false;
+  private roomStartedAt = 0;
+  /** A quit is reported once per attempt; any new input re-arms it. */
+  private quitTracked = false;
   private downAt: { x: number; y: number; inControls: boolean } | undefined;
 
   constructor() {
@@ -67,12 +75,22 @@ export class PlayScene extends Phaser.Scene {
     this.session = newSession(this.room);
     this.busy = false;
     this.queued = undefined;
+    // First room only, until solved once: an animated arrow, no text.
+    this.showHint = this.index === 0 && loadProgress().rooms[this.room.id] === undefined;
   }
 
   create(): void {
     this.build();
+    this.roomStartedAt = analytics.elapsed();
+    analytics.track({ name: 'room_start', room: this.room.id });
+    const onExit = () => this.trackQuit();
+    window.addEventListener('pagehide', onExit);
     this.scale.on('resize', this.onResize, this);
-    this.events.once('shutdown', () => this.scale.off('resize', this.onResize, this));
+    this.events.once('shutdown', () => {
+      this.trackQuit();
+      window.removeEventListener('pagehide', onExit);
+      this.scale.off('resize', this.onResize, this);
+    });
 
     this.input.keyboard?.on('keydown', (e: KeyboardEvent) => {
       const cmd = keyCommand(e.code);
@@ -88,7 +106,7 @@ export class PlayScene extends Phaser.Scene {
       const down = this.downAt;
       this.downAt = undefined;
       if (!down || down.inControls) return;
-      const swipe = swipeDirection(p.x - down.x, p.y - down.y);
+      const swipe = swipeDirection(p.x - down.x, p.y - down.y, SWIPE_MIN * DPR);
       if (swipe) {
         this.command(swipe);
         return;
@@ -107,6 +125,8 @@ export class PlayScene extends Phaser.Scene {
   private build(): void {
     this.view?.destroy();
     this.controls?.destroy();
+    this.hint?.destroy();
+    this.hint = this.showHint ? new HintArrow(this, this.layout0()) : undefined;
     this.result?.destroy();
     this.result = undefined;
     this.layout = computeLayout(
@@ -114,10 +134,13 @@ export class PlayScene extends Phaser.Scene {
       this.scale.height,
       this.room.width,
       this.room.height,
+      DPR,
     );
     this.view = new RoomView(this, this.room, this.layout);
     this.controls = new Controls(this, this.layout, (id: ControlId) => this.command(id));
     void this.view.sync(this.session.state, 0);
+    this.hint?.setLayout(this.layout);
+    this.updateHint();
     this.refreshControls();
     if (this.session.state.solved) this.showResult();
   }
@@ -129,6 +152,7 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private command(cmd: Command): void {
+    if (cmd !== 'menu') this.quitTracked = false;
     if (this.busy) {
       this.queued = cmd;
       return;
@@ -153,6 +177,11 @@ export class PlayScene extends Phaser.Scene {
     if (cmd === 'restart') {
       this.result?.destroy();
       this.result = undefined;
+      analytics.track({
+        name: 'restart',
+        room: this.room.id,
+        loops: loopsUsed(this.session.state),
+      });
       this.session = restart(this.session);
       await view.loopReset(this.session.state);
       return;
@@ -160,7 +189,12 @@ export class PlayScene extends Phaser.Scene {
     if (cmd === 'undo') {
       const prev = this.session;
       this.session = undo(this.session);
-      if (this.session !== prev) await view.sync(this.session.state, TIMING.undo);
+      if (this.session !== prev) {
+        const st = this.session.state;
+        analytics.track({ name: 'undo', room: this.room.id, loop: loopsUsed(st), step: st.step });
+        await view.sync(st, TIMING.undo);
+        this.updateHint();
+      }
       return;
     }
     const before = this.session.state;
@@ -178,8 +212,19 @@ export class PlayScene extends Phaser.Scene {
     } else {
       await view.sync(s);
     }
+    this.updateHint();
     if (s.solved) {
       this.refreshControls();
+      this.hint?.destroy();
+      this.hint = undefined;
+      analytics.track({
+        name: 'room_complete',
+        room: this.room.id,
+        loops: loopsUsed(s),
+        steps: this.stepsTaken(),
+        par: this.room.par,
+        seconds: analytics.elapsed() - this.roomStartedAt,
+      });
       saveProgress(recordSolve(loadProgress(), this.room.id, loopsUsed(s)));
       await view.celebrate(loopsUsed(s), this.room.par);
       this.showResult();
@@ -188,8 +233,53 @@ export class PlayScene extends Phaser.Scene {
     if (isLoopOver(s)) {
       await new Promise((r) => this.time.delayedCall(120, r));
       this.session = nextLoop(this.session);
+      analytics.track({
+        name: 'loop_reset',
+        room: this.room.id,
+        loop: loopsUsed(this.session.state),
+      });
       await view.loopReset(this.session.state);
+      this.updateHint();
     }
+  }
+
+  /** Steps played in this room: full finished loops plus the current loop. */
+  private stepsTaken(): number {
+    const st = this.session.state;
+    return st.ghosts.length * this.room.loopLength + st.step;
+  }
+
+  private trackQuit(): void {
+    const st = this.session.state;
+    if (this.quitTracked || st.solved || (st.step === 0 && st.ghosts.length === 0)) return;
+    analytics.track({
+      name: 'room_quit',
+      room: this.room.id,
+      loops: loopsUsed(st),
+      steps: this.stepsTaken(),
+      seconds: analytics.elapsed() - this.roomStartedAt,
+    });
+    this.quitTracked = true;
+  }
+
+  /** Hint target: loop 1 points at the first plate, later loops at the exit. Hidden once there. */
+  private updateHint(): void {
+    if (!this.hint) return;
+    const st = this.session.state;
+    const plate = this.room.plates[0]?.pos;
+    const target = st.ghosts.length === 0 && plate ? plate : this.room.exit;
+    const there = st.playerPos.x === target.x && st.playerPos.y === target.y;
+    this.hint.pointAt(there || st.solved ? undefined : target);
+  }
+
+  private layout0(): Layout {
+    return computeLayout(
+      this.scale.width,
+      this.scale.height,
+      this.room.width,
+      this.room.height,
+      DPR,
+    );
   }
 
   private showResult(): void {

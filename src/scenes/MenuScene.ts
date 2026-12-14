@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { isUnlocked, parseRoom, starsFor, type Progress } from '../core';
 import { CAMPAIGN } from '../levels';
 import { loadProgress } from '../platform/storage';
+import { DPR } from '../render/dpr';
 import { drawIcon, drawStar } from '../render/icons';
 import { THEME } from '../render/theme';
 
@@ -31,9 +32,9 @@ export class MenuScene extends Phaser.Scene {
     this.root = this.add.container(0, 0);
     const { width: vw, height: vh } = this.scale;
     const n = CAMPAIGN.length;
-    const cols = Math.max(2, Math.min(5, Math.floor(vw / 110)));
+    const cols = Math.max(2, Math.min(5, Math.floor(vw / (110 * DPR))));
     const rows = Math.ceil(n / cols);
-    const cell = Math.min((vw * 0.9) / cols, (vh * 0.85) / rows, 120);
+    const cell = Math.min((vw * 0.9) / cols, (vh * 0.85) / rows, 120 * DPR);
     const x0 = (vw - cell * cols) / 2 + cell / 2;
     const y0 = (vh - cell * rows) / 2 + cell / 2;
     const order = CAMPAIGN.map((r) => r.id);

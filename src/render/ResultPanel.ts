@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { starsFor } from '../core';
+import { DPR } from './dpr';
 import { drawStar, iconButton } from './icons';
 import { THEME, ghostColor } from './theme';
 
@@ -15,16 +16,18 @@ export class ResultPanel {
     onPress: (a: ResultAction) => void,
   ) {
     const { width: vw, height: vh } = scene.scale;
-    const w = Math.min(vw * 0.86, 420);
-    const h = Math.min(vh * 0.5, 300);
+    const w = Math.min(vw * 0.86, 420 * DPR);
+    const h = Math.min(vh * 0.5, 300 * DPR);
     const cx = vw / 2;
     const cy = vh / 2;
     this.root = scene.add.container(0, 0).setDepth(10);
 
     const shade = scene.add.rectangle(cx, cy, vw, vh, THEME.bg, 0.6).setInteractive();
     const card = scene.add.graphics();
-    card.fillStyle(THEME.floor, 0.98).fillRoundedRect(cx - w / 2, cy - h / 2, w, h, 18);
-    card.lineStyle(2, THEME.floorLine, 1).strokeRoundedRect(cx - w / 2, cy - h / 2, w, h, 18);
+    card.fillStyle(THEME.floor, 0.98).fillRoundedRect(cx - w / 2, cy - h / 2, w, h, 18 * DPR);
+    card
+      .lineStyle(2 * DPR, THEME.floorLine, 1)
+      .strokeRoundedRect(cx - w / 2, cy - h / 2, w, h, 18 * DPR);
     this.root.add([shade, card]);
 
     const stars = starsFor(opts.loops, opts.par);
@@ -51,7 +54,7 @@ export class ResultPanel {
       this.root.add(pg);
     }
 
-    const size = Math.min(64, h * 0.22);
+    const size = Math.min(64 * DPR, h * 0.22);
     const by = cy + h * 0.3;
     const ids: ResultAction[] = opts.hasNext ? ['menu', 'restart', 'next'] : ['menu', 'restart'];
     ids.forEach((id, i) => {

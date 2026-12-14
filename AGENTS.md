@@ -106,6 +106,7 @@ re-checked by `src/tools/campaign.test.ts`. `npm run solve -- <file> --write` st
 │   ├── render/                   # draws core state (Phaser)
 │   ├── scenes/                   # Phaser scenes; input -> core actions
 │   ├── levels/                   # room JSON files; index.ts = CAMPAIGN order (room-NNN)
+│   ├── analytics/                # event wrapper: track(); sinks (console dev, provider prod)
 │   ├── platform/                 # browser adapters (localStorage progress)
 │   └── tools/                    # solver + validator (Node via tsx, also used in tests)
 └── tmp/                          # gitignored: tickets/ plans/ handoff/ smoke_tests/

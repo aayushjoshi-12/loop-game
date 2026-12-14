@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help install check lint typecheck test validate fmt run build preview solve smoke
+.PHONY: help install check lint typecheck test validate fmt run build preview zip solve smoke
 
 help:
 	@echo "Targets:"
@@ -9,6 +9,7 @@ help:
 	@echo "  run        Start the Vite dev server (npm run dev)"
 	@echo "  build      Production web build into dist/"
 	@echo "  preview    Serve the production build"
+	@echo "  zip        Build and zip dist/ for an itch.io HTML5 upload (loop-web.zip)"
 	@echo "  solve      Solve a room: make solve R=src/levels/room-001.json"
 	@echo "  smoke      Run a smoke script: make smoke S=tmp/smoke_tests/1-foo-smoke.sh"
 
@@ -43,6 +44,9 @@ build:
 
 preview:
 	npm run preview
+
+zip: build
+	rm -f loop-web.zip && cd dist && zip -qr ../loop-web.zip . && cd .. && ls -lh loop-web.zip
 
 solve:
 	@test -n "$(R)" || { echo "usage: make solve R=src/levels/<file>.json"; exit 2; }

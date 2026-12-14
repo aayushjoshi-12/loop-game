@@ -21,10 +21,17 @@ export interface Layout {
 }
 
 /** Fit a cols x rows grid plus HUD (top) and controls (bottom) into a viewport. */
-export function computeLayout(vw: number, vh: number, cols: number, rows: number): Layout {
+export function computeLayout(
+  vw: number,
+  vh: number,
+  cols: number,
+  rows: number,
+  /** Device pixels per CSS pixel; fixed sizes scale with it. */
+  unit = 1,
+): Layout {
   const pad = Math.round(Math.min(vw, vh) * 0.04);
-  const hudH = Math.round(Math.max(40, Math.min(72, vh * 0.09)));
-  const ctrlH = Math.round(Math.max(64, Math.min(96, vh * 0.12)));
+  const hudH = Math.round(Math.max(40 * unit, Math.min(72 * unit, vh * 0.09)));
+  const ctrlH = Math.round(Math.max(64 * unit, Math.min(96 * unit, vh * 0.12)));
   const availW = vw - pad * 2;
   const availH = vh - hudH - ctrlH - pad * 2;
   const tile = Math.max(8, Math.floor(Math.min(availW / cols, availH / rows)));
@@ -32,7 +39,7 @@ export function computeLayout(vw: number, vh: number, cols: number, rows: number
   const gridH = tile * rows;
   const gridX = Math.round((vw - gridW) / 2);
   const gridY = Math.round(hudH + pad + (availH - gridH) / 2);
-  const hudW = Math.min(vw - pad * 2, Math.max(gridW, 280));
+  const hudW = Math.min(vw - pad * 2, Math.max(gridW, 280 * unit));
   return {
     tile,
     gridX,
