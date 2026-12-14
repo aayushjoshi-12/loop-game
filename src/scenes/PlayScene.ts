@@ -2,20 +2,29 @@ import Phaser from 'phaser';
 import {
   act,
   canUndo,
+  currentStreak,
+  dailyIndex,
+  dailyNumber,
   isLoopOver,
   loopsUsed,
   newSession,
   nextLoop,
   parseRoom,
+  recordDaily,
   recordSolve,
   restart,
+  shareText,
   undo,
+  withDaily,
   type Action,
+  type FriendLink,
   type Room,
   type Session,
 } from '../core';
 import { analytics } from '../analytics';
-import { CAMPAIGN } from '../levels';
+import { CAMPAIGN, DAILY, findRoom } from '../levels';
+import { linkUrl } from '../platform/links';
+import { shareOrCopy } from '../platform/share';
 import { loadProgress, saveProgress } from '../platform/storage';
 import { Controls, type ControlId } from '../render/Controls';
 import { HintArrow } from '../render/HintArrow';
@@ -27,7 +36,7 @@ import { TIMING } from '../render/theme';
 import { ReplayOverlay } from './ReplayOverlay';
 import { keyCommand, SWIPE_MIN, swipeDirection, tapAction } from './input';
 
-type Command = Action | 'undo' | 'restart' | 'menu';
+type Command = Action | 'undo' | 'restart' | 'menu' | 'share';
 
 const DIRS: Record<Action, { x: number; y: number }> = {
   up: { x: 0, y: -1 },
@@ -40,7 +49,13 @@ const DIRS: Record<Action, { x: number; y: number }> = {
 export interface PlaySceneData {
   /** Index into CAMPAIGN. */
   index?: number;
+  /** UTC day: play that day's Daily Loop. */
+  daily?: number;
+  /** Opened from a friend link. */
+  friend?: FriendLink;
 }
+
+type Kind = 'campaign' | 'daily' | 'finish' | 'beat';
 
 /**
  * Plays one room. Turns input into core actions and animates the result; all rules live in
@@ -48,6 +63,9 @@ export interface PlaySceneData {
  */
 export class PlayScene extends Phaser.Scene {
   private index = 0;
+  private kind: Kind = 'campaign';
+  private day = 0;
+  private friend: FriendLink | undefined;
   private room!: Room;
   private result: ResultPanel | undefined;
   private session!: Session;
@@ -69,15 +87,30 @@ export class PlayScene extends Phaser.Scene {
 
   init(data: PlaySceneData): void {
     this.index = Math.max(0, Math.min(CAMPAIGN.length - 1, data.index ?? 0));
-    const json = CAMPAIGN[this.index];
+    this.friend = data.friend;
+    this.day = data.daily ?? 0;
+    let json = CAMPAIGN[this.index];
+    this.kind = 'campaign';
+    if (data.friend) {
+      json = findRoom(data.friend.roomId) ?? json;
+      this.kind = data.friend.mode;
+    } else if (data.daily !== undefined && DAILY.length > 0) {
+      json = DAILY[dailyIndex(data.daily, DAILY.length)];
+      this.kind = 'daily';
+    }
     if (!json) throw new Error('no rooms in src/levels');
     this.room = parseRoom(json);
+    const campaignAt = CAMPAIGN.findIndex((r) => r.id === this.room.id);
+    if (campaignAt >= 0) this.index = campaignAt;
     this.result = undefined;
-    this.session = newSession(this.room);
+    this.session = newSession(this.room, this.kind === 'finish' ? (this.friend?.loops ?? []) : []);
     this.busy = false;
     this.queued = undefined;
     // First room only, until solved once: an animated arrow, no text.
-    this.showHint = this.index === 0 && loadProgress().rooms[this.room.id] === undefined;
+    this.showHint =
+      this.kind === 'campaign' &&
+      this.index === 0 &&
+      loadProgress().rooms[this.room.id] === undefined;
   }
 
   create(): void {
@@ -138,6 +171,7 @@ export class PlayScene extends Phaser.Scene {
       DPR,
     );
     this.view = new RoomView(this, this.room, this.layout);
+    if (this.kind === 'beat') this.view.target = this.friend?.loops.length;
     this.controls = new Controls(this, this.layout, (id: ControlId) => this.command(id));
     void this.view.sync(this.session.state, 0);
     this.hint?.setLayout(this.layout);
@@ -173,6 +207,10 @@ export class PlayScene extends Phaser.Scene {
     if (!view) return;
     if (cmd === 'menu') {
       this.scene.start('menu', { browse: true });
+      return;
+    }
+    if (cmd === 'share') {
+      await this.shareProgress();
       return;
     }
     if (cmd === 'restart') {
@@ -226,7 +264,10 @@ export class PlayScene extends Phaser.Scene {
         par: this.room.par,
         seconds: analytics.elapsed() - this.roomStartedAt,
       });
-      saveProgress(recordSolve(loadProgress(), this.room.id, loopsUsed(s)));
+      let progress = recordSolve(loadProgress(), this.room.id, loopsUsed(s));
+      if (this.kind === 'daily')
+        progress = withDaily(progress, recordDaily(progress.daily, this.day, loopsUsed(s)));
+      saveProgress(progress);
       await view.celebrate(loopsUsed(s), this.room.par);
       this.showResult();
       return;
@@ -285,30 +326,70 @@ export class PlayScene extends Phaser.Scene {
 
   private showResult(): void {
     this.result?.destroy();
+    const buttons: ResultAction[] = ['menu', 'restart', 'video', 'share'];
+    if (this.kind === 'beat') buttons.push('watch');
+    const hasNext = this.kind === 'campaign' && this.index < CAMPAIGN.length - 1;
+    if (hasNext) buttons.push('next');
     this.result = new ResultPanel(
       this,
       {
         loops: loopsUsed(this.session.state),
         par: this.room.par,
-        hasNext: this.index < CAMPAIGN.length - 1,
+        buttons,
+        ...(this.kind === 'beat' && this.friend ? { target: this.friend.loops.length } : {}),
       },
       (a: ResultAction) => {
         if (a === 'next') this.scene.restart({ index: this.index + 1 });
         else if (a === 'video') this.openReplay();
+        else if (a === 'watch') this.openReplay(this.friend?.loops);
+        else if (a === 'share') void this.shareResult();
         else this.command(a);
       },
     );
   }
 
+  /** The title used in share text: "Loop #212" for dailies, "Loop room 12" otherwise. */
+  private shareTitle(): string {
+    if (this.kind === 'daily') return `Loop #${dailyNumber(this.day)}`;
+    const n = CAMPAIGN.findIndex((r) => r.id === this.room.id);
+    return n >= 0 ? `Loop room ${n + 1}` : `Loop ${this.room.name}`;
+  }
+
+  /** After a solve: spoiler-free text plus a "Beat my loops" link carrying my solution. */
+  private async shareResult(): Promise<void> {
+    const st = this.session.state;
+    const loops = [...st.ghosts, st.current];
+    const link = linkUrl({ mode: 'beat', roomId: this.room.id, loops });
+    let text = shareText({ title: this.shareTitle(), loops: loops.length, link });
+    if (this.kind === 'daily') {
+      const streak = currentStreak(loadProgress().daily, this.day);
+      if (streak > 1) text = text.replace('\n', ` · streak ${streak}\n`);
+    }
+    await shareOrCopy(text);
+  }
+
+  /** Mid-room: "Finish my loop" sends my finished loops as ghosts for a friend to complete. */
+  private async shareProgress(): Promise<void> {
+    const st = this.session.state;
+    if (st.ghosts.length === 0 || st.solved) return;
+    const link = linkUrl({ mode: 'finish', roomId: this.room.id, loops: st.ghosts });
+    await shareOrCopy(`${this.shareTitle()}: can you finish my loop?\n${link}`);
+  }
+
   private replay: ReplayOverlay | undefined;
 
-  /** Open the replay exporter for the solved room. Game input pauses while it is open. */
-  private openReplay(): void {
+  /**
+   * Open the replay exporter for the solved room, or for someone else's recorded loops (a
+   * friend's solution, shown only after you solve). Game input pauses while it is open.
+   */
+  private openReplay(loops?: readonly (readonly Action[])[]): void {
     const st = this.session.state;
     if (!st.solved || this.replay) return;
+    const ghosts = loops ? loops.slice(0, -1) : st.ghosts;
+    const final = loops ? (loops[loops.length - 1] ?? []) : st.current;
     this.input.enabled = false;
     if (this.input.keyboard) this.input.keyboard.enabled = false;
-    this.replay = new ReplayOverlay(this.room, st.ghosts, st.current, () => {
+    this.replay = new ReplayOverlay(this.room, ghosts, final, () => {
       this.replay = undefined;
       this.input.enabled = true;
       if (this.input.keyboard) this.input.keyboard.enabled = true;
@@ -324,5 +405,6 @@ export class PlayScene extends Phaser.Scene {
     const solved = this.session.state.solved;
     this.controls?.setEnabled('undo', canUndo(this.session));
     this.controls?.setEnabled('wait', !solved);
+    this.controls?.setEnabled('share', !solved && this.session.state.ghosts.length > 0);
   }
 }

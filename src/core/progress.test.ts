@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { emptyProgress, isUnlocked, parseProgress, recordSolve, starsFor } from './progress';
+import { emptyDaily, recordDaily } from './daily';
+import {
+  emptyProgress,
+  isUnlocked,
+  parseProgress,
+  recordSolve,
+  starsFor,
+  withDaily,
+} from './progress';
 
 describe('stars', () => {
   it('gives 3/2/1/0 stars at par, par+1, par+2, worse', () => {
@@ -35,11 +43,19 @@ describe('progress', () => {
     expect(parseProgress(null)).toEqual(emptyProgress());
     expect(parseProgress('{not json')).toEqual(emptyProgress());
     expect(parseProgress('{"version":99,"rooms":{}}')).toEqual(emptyProgress());
+  });
+
+  it('migrates version 1 saves and keeps daily progress in version 2', () => {
     expect(
       parseProgress('{"version":1,"rooms":{"a":{"bestLoops":-1},"b":{"bestLoops":3}}}'),
     ).toEqual({
-      version: 1,
+      version: 2,
       rooms: { b: { bestLoops: 3 } },
+      daily: { streak: 0, bestStreak: 0, results: {} },
     });
+    const p = withDaily(emptyProgress(), recordDaily(emptyDaily(), 20801, 2));
+    expect(parseProgress(JSON.stringify(p))).toEqual(p);
+    const junk = '{"version":2,"rooms":{},"daily":{"streak":"x","results":{"bad":1,"5":0}}}';
+    expect(parseProgress(junk).daily).toEqual({ streak: 0, bestStreak: 0, results: {} });
   });
 });

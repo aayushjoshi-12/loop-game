@@ -43,4 +43,13 @@ describe('session', () => {
     expect(s.state.ghosts).toHaveLength(0);
     expect(s.history).toHaveLength(0);
   });
+
+  it('can start with preset ghosts that restart keeps', () => {
+    const preset: Action[][] = [['right', 'right', 'right']];
+    let s = newSession(room, preset);
+    expect(s.state.ghosts).toHaveLength(1);
+    s = play(s, ['down', 'right', 'right', 'down', 'down']);
+    expect(s.state.solved).toBe(true);
+    expect(restart(s).state.ghosts).toEqual(preset);
+  });
 });

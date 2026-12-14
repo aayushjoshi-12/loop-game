@@ -11,6 +11,10 @@ export const THEME = {
   hudFill: 0xe8ecf4,
   hudDim: 0x4a5368,
   star: 0xffd54f,
+  box: 0xa1887f,
+  boxTop: 0xbcaaa4,
+  oneWay: 0x5a6478,
+  laser: 0xff4d6d,
   button: 0x2b3040,
   buttonIcon: 0xc8d0e0,
 } as const;

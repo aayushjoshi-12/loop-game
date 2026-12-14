@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { analytics } from './analytics';
 import { DPR } from './render/dpr';
+import { clearHash, readLinkFromHash } from './platform/links';
 import { MenuScene } from './scenes/MenuScene';
 import { PlayScene } from './scenes/PlayScene';
 
@@ -19,6 +20,20 @@ const game = new Phaser.Game({
   input: { activePointers: 1 },
   disableContextMenu: true,
   scene: [MenuScene, PlayScene],
+});
+
+// Friend links (#play=...): the menu scene picks this up on boot and opens the room.
+const link = readLinkFromHash();
+if (link) {
+  game.registry.set('pendingLink', link);
+  clearHash();
+}
+window.addEventListener('hashchange', () => {
+  const next = readLinkFromHash();
+  if (!next) return;
+  clearHash();
+  game.scene.getScenes(true).forEach((s) => s.scene.stop());
+  game.scene.start('play', { friend: next });
 });
 
 window.addEventListener('resize', () => {

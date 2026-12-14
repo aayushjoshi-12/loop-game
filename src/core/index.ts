@@ -4,3 +4,6 @@ export * from './game';
 export * from './session';
 export * from './progress';
 export * from './replay';
+export * from './daily';
+export * from './link';
+export * from './share';

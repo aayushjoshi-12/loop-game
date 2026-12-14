@@ -1,6 +1,8 @@
 import {
   activePlates,
+  litTiles,
   samePos,
+  type Direction,
   type GameState,
   type LoopTrace,
   type Pos,
@@ -53,6 +55,8 @@ export function drawReplayFrame(
   const fade = pos.kind === 'gap' ? pos.t : pos.kind === 'intro' && pos.segment > 0 ? 1 - pos.t : 0;
 
   drawRoom(ctx, room, layout, t < 0.5 ? from : to);
+  drawBoxes(ctx, layout, from, to, t);
+  drawLasers(ctx, room, layout, t < 0.5 ? from : to);
   drawActors(ctx, layout, from, to, t);
   drawHud(ctx, layout, t < 0.5 ? from : to, room.loopLength);
 
@@ -91,6 +95,21 @@ function drawRoom(ctx: CanvasRenderingContext2D, room: Room, l: Layout, state: G
   ctx.fillStyle = hex(THEME.exit, 0.35);
   ctx.fillRect(e.x - tile * 0.16, e.y - tile * 0.16, tile * 0.32, tile * 0.32);
 
+  for (const o of room.oneWays) {
+    const c = tileCenter(l, o.pos);
+    const [dx, dy] = DIR[o.dir];
+    ctx.strokeStyle = hex(THEME.oneWay);
+    ctx.lineWidth = tile * 0.08;
+    for (const k of [-0.18, 0.12]) {
+      const tx = c.x + dx * (k + 0.14) * tile;
+      const ty = c.y + dy * (k + 0.14) * tile;
+      ctx.beginPath();
+      ctx.moveTo(tx - dx * 0.16 * tile - dy * 0.2 * tile, ty - dy * 0.16 * tile + dx * 0.2 * tile);
+      ctx.lineTo(tx, ty);
+      ctx.lineTo(tx - dx * 0.16 * tile + dy * 0.2 * tile, ty - dy * 0.16 * tile - dx * 0.2 * tile);
+      ctx.stroke();
+    }
+  }
   const plates = activePlates(state);
   room.plates.forEach((p, i) => {
     const c = tileCenter(l, p.pos);
@@ -113,6 +132,68 @@ function drawRoom(ctx: CanvasRenderingContext2D, room: Room, l: Layout, state: G
       ctx.fillRect(px + tile * 0.04, py + tile * 0.04, tile * 0.92, tile * 0.92);
     }
   });
+}
+
+const DIR: Record<Direction, [number, number]> = {
+  up: [0, -1],
+  down: [0, 1],
+  left: [-1, 0],
+  right: [1, 0],
+};
+
+function drawBoxes(
+  ctx: CanvasRenderingContext2D,
+  l: Layout,
+  a: GameState,
+  b: GameState,
+  t: number,
+): void {
+  const r = l.tile * 0.4;
+  a.boxes.forEach((p, i) => {
+    const q = b.boxes[i] ?? p;
+    const ca = tileCenter(l, p);
+    const cb = tileCenter(l, q);
+    const x = ca.x + (cb.x - ca.x) * t;
+    const y = ca.y + (cb.y - ca.y) * t;
+    ctx.fillStyle = hex(THEME.box);
+    ctx.fillRect(x - r, y - r, r * 2, r * 2);
+    ctx.fillStyle = hex(THEME.boxTop);
+    ctx.fillRect(x - r * 0.8, y - r * 0.8, r * 1.6, r * 1.25);
+  });
+}
+
+function drawLasers(ctx: CanvasRenderingContext2D, room: Room, l: Layout, s: GameState): void {
+  if (room.lasers.length === 0) return;
+  const lit = litTiles(s);
+  for (const laser of room.lasers) {
+    const [dx, dy] = DIR[laser.dir];
+    let p = { x: laser.pos.x + dx, y: laser.pos.y + dy };
+    let last: Pos | undefined;
+    while (lit.has(p.y * room.width + p.x)) {
+      last = p;
+      p = { x: p.x + dx, y: p.y + dy };
+    }
+    const c = tileCenter(l, laser.pos);
+    const start = { x: c.x + dx * l.tile * 0.3, y: c.y + dy * l.tile * 0.3 };
+    ctx.fillStyle = hex(THEME.laser);
+    ctx.beginPath();
+    ctx.arc(start.x, start.y, l.tile * 0.14, 0, Math.PI * 2);
+    ctx.fill();
+    if (!last) continue;
+    const e = tileCenter(l, last);
+    const end = { x: e.x + dx * l.tile * 0.5, y: e.y + dy * l.tile * 0.5 };
+    for (const [w, a] of [
+      [0.16, 0.25],
+      [0.05, 1],
+    ] as const) {
+      ctx.strokeStyle = hex(THEME.laser, a);
+      ctx.lineWidth = l.tile * w;
+      ctx.beginPath();
+      ctx.moveTo(start.x, start.y);
+      ctx.lineTo(end.x, end.y);
+      ctx.stroke();
+    }
+  }
 }
 
 function placed(l: Layout, s: GameState): { x: number; y: number }[] {

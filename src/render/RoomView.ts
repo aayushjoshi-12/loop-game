@@ -1,5 +1,13 @@
 import Phaser from 'phaser';
-import { activePlates, samePos, type GameState, type Pos, type Room } from '../core';
+import {
+  activePlates,
+  litTiles,
+  samePos,
+  type Direction,
+  type GameState,
+  type Pos,
+  type Room,
+} from '../core';
 import { shareOffsets, tileCenter, type Layout } from './layout';
 import { THEME, TIMING, ghostColor, linkColor } from './theme';
 
@@ -24,11 +32,15 @@ export class RoomView {
   private readonly root: Phaser.GameObjects.Container;
   private readonly plateGfx: Phaser.GameObjects.Graphics;
   private readonly doorGfx: Phaser.GameObjects.Graphics;
+  private readonly laserGfx: Phaser.GameObjects.Graphics;
+  private readonly boxes: Phaser.GameObjects.Container[] = [];
   private readonly hudGfx: Phaser.GameObjects.Graphics;
   private readonly actorLayer: Phaser.GameObjects.Container;
   private readonly ghosts: Actor[] = [];
   private readonly player: Actor;
   private readonly exitGlow: Phaser.GameObjects.Arc;
+  /** A friend's loop count, drawn as outline dots after yours ("Beat my loops"). */
+  target: number | undefined;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -39,12 +51,27 @@ export class RoomView {
     this.drawStatic();
     this.plateGfx = scene.add.graphics();
     this.doorGfx = scene.add.graphics();
+    this.laserGfx = scene.add.graphics();
     this.hudGfx = scene.add.graphics();
     const exit = tileCenter(layout, room.exit);
     this.exitGlow = scene.add.circle(exit.x, exit.y, layout.tile * 0.3, THEME.exit, 0.25);
     this.actorLayer = scene.add.container(0, 0);
     this.player = this.makeActor(-1);
-    this.root.add([this.plateGfx, this.doorGfx, this.exitGlow, this.actorLayer, this.hudGfx]);
+    const boxLayer = scene.add.container(0, 0);
+    for (const b of room.boxes) {
+      const box = this.makeBox(b);
+      this.boxes.push(box);
+      boxLayer.add(box);
+    }
+    this.root.add([
+      this.plateGfx,
+      this.doorGfx,
+      this.exitGlow,
+      boxLayer,
+      this.laserGfx,
+      this.actorLayer,
+      this.hudGfx,
+    ]);
     scene.tweens.add({
       targets: this.exitGlow,
       scale: 1.35,
@@ -74,15 +101,28 @@ export class RoomView {
     this.drawHud(state);
 
     const targets = this.actorTargets(state);
+    const boxTargets = state.boxes.map((p, i) => ({
+      box: this.boxes[i],
+      ...tileCenter(this.layout, p),
+    }));
     if (duration <= 0) {
       for (const { actor, x, y } of targets) actor.container.setPosition(x, y);
+      for (const { box, x, y } of boxTargets) box?.setPosition(x, y);
+      this.drawLasers(state);
       return;
     }
-    await Promise.all(
-      targets.map(({ actor, x, y }) =>
+    const boxMoves = boxTargets.map(({ box, x, y }) =>
+      box
+        ? tween(this.scene, { targets: box, x, y, ease: 'Quad.Out' }, duration)
+        : Promise.resolve(),
+    );
+    await Promise.all([
+      ...boxMoves,
+      ...targets.map(({ actor, x, y }) =>
         tween(this.scene, { targets: actor.container, x, y, ease: 'Quad.Out' }, duration),
       ),
-    );
+    ]);
+    this.drawLasers(state);
   }
 
   /** Nudge the player toward a blocked direction: feedback that the move did nothing. */
@@ -169,6 +209,44 @@ export class RoomView {
       tile * 0.32,
       tile * 0.32,
     );
+    // One-way tiles: a chevron pointing the only way in.
+    for (const o of this.room.oneWays) {
+      const c = tileCenter(this.layout, o.pos);
+      g.lineStyle(Math.max(2, tile * 0.08), THEME.oneWay, 1);
+      const [dx, dy] = dirVec(o.dir);
+      const px = -dy;
+      const py = dx;
+      for (const k of [-0.18, 0.12]) {
+        const tipX = c.x + dx * (k + 0.14) * tile;
+        const tipY = c.y + dy * (k + 0.14) * tile;
+        g.beginPath();
+        g.moveTo(
+          tipX - dx * 0.16 * tile + px * 0.2 * tile,
+          tipY - dy * 0.16 * tile + py * 0.2 * tile,
+        );
+        g.lineTo(tipX, tipY);
+        g.lineTo(
+          tipX - dx * 0.16 * tile - px * 0.2 * tile,
+          tipY - dy * 0.16 * tile - py * 0.2 * tile,
+        );
+        g.strokePath();
+      }
+    }
+    // Laser emitters: a red lens on the wall face that fires.
+    for (const l of this.room.lasers) {
+      const c = tileCenter(this.layout, l.pos);
+      const [dx, dy] = dirVec(l.dir);
+      g.fillStyle(THEME.laser, 1).fillCircle(
+        c.x + dx * tile * 0.3,
+        c.y + dy * tile * 0.3,
+        tile * 0.14,
+      );
+      g.fillStyle(0xffffff, 0.8).fillCircle(
+        c.x + dx * tile * 0.3,
+        c.y + dy * tile * 0.3,
+        tile * 0.05,
+      );
+    }
     // Start: faint dot.
     const s = tileCenter(this.layout, this.room.start);
     g.fillStyle(THEME.player, 0.12).fillCircle(s.x, s.y, tile * 0.38);
@@ -243,6 +321,56 @@ export class RoomView {
       const live = i === loops - 1;
       g.fillStyle(live ? THEME.player : ghostColor(i), live ? 1 : 0.8).fillCircle(x, dotY, dotR);
     }
+    if (this.target !== undefined) {
+      g.lineStyle(Math.max(2, dotR * 0.35), THEME.star, 0.9);
+      for (let i = 0; i < this.target; i++) {
+        g.strokeCircle(hud.x + hud.w - dotR - i * dotR * 3, dotY, dotR * 0.8);
+      }
+    }
+  }
+
+  /** Beams: from each emitter through every lit tile in its direction. */
+  private drawLasers(state: GameState): void {
+    const g = this.laserGfx.clear();
+    if (this.room.lasers.length === 0) return;
+    const lit = litTiles(state);
+    const { tile } = this.layout;
+    for (const l of this.room.lasers) {
+      const [dx, dy] = dirVec(l.dir);
+      let p = { x: l.pos.x + dx, y: l.pos.y + dy };
+      let last: Pos | undefined;
+      while (lit.has(p.y * this.room.width + p.x)) {
+        last = p;
+        p = { x: p.x + dx, y: p.y + dy };
+      }
+      const a = tileCenter(this.layout, l.pos);
+      const start = { x: a.x + dx * tile * 0.3, y: a.y + dy * tile * 0.3 };
+      const endTile = last ? tileCenter(this.layout, last) : start;
+      const end = last ? { x: endTile.x + dx * tile * 0.5, y: endTile.y + dy * tile * 0.5 } : start;
+      g.lineStyle(tile * 0.16, THEME.laser, 0.25).lineBetween(start.x, start.y, end.x, end.y);
+      g.lineStyle(tile * 0.05, THEME.laser, 1).lineBetween(start.x, start.y, end.x, end.y);
+    }
+  }
+
+  private makeBox(p: Pos): Phaser.GameObjects.Container {
+    const { tile } = this.layout;
+    const c = tileCenter(this.layout, p);
+    const box = this.scene.add.container(c.x, c.y);
+    const g = this.scene.add.graphics();
+    const r = tile * 0.4;
+    g.fillStyle(THEME.box, 1).fillRoundedRect(-r, -r, r * 2, r * 2, tile * 0.06);
+    g.fillStyle(THEME.boxTop, 1).fillRoundedRect(
+      -r * 0.8,
+      -r * 0.8,
+      r * 1.6,
+      r * 1.25,
+      tile * 0.05,
+    );
+    g.lineStyle(Math.max(1.5, tile * 0.03), THEME.box, 1);
+    g.lineBetween(-r * 0.8, -r * 0.8, r * 0.8, r * 0.45);
+    g.lineBetween(r * 0.8, -r * 0.8, -r * 0.8, r * 0.45);
+    box.add(g);
+    return box;
   }
 
   private makeActor(ghostIndex: number): Actor {
@@ -288,4 +416,8 @@ export class RoomView {
       return { actor, x: c.x + offset.x * this.layout.tile, y: c.y + offset.y * this.layout.tile };
     });
   }
+}
+
+function dirVec(d: Direction): [number, number] {
+  return d === 'up' ? [0, -1] : d === 'down' ? [0, 1] : d === 'left' ? [-1, 0] : [1, 0];
 }

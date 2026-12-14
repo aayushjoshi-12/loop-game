@@ -4,7 +4,7 @@ import { DPR } from './dpr';
 import { drawStar, iconButton } from './icons';
 import { THEME, ghostColor } from './theme';
 
-export type ResultAction = 'restart' | 'next' | 'menu' | 'video';
+export type ResultAction = 'restart' | 'next' | 'menu' | 'video' | 'share' | 'watch';
 
 /** Shown after a solve: stars, one dot per loop used, and retry / menu / next buttons. */
 export class ResultPanel {
@@ -12,7 +12,13 @@ export class ResultPanel {
 
   constructor(
     scene: Phaser.Scene,
-    opts: { loops: number; par: number | undefined; hasNext: boolean },
+    opts: {
+      loops: number;
+      par: number | undefined;
+      buttons: readonly ResultAction[];
+      /** A friend's loop count to compare against ("Beat my loops"). */
+      target?: number;
+    },
     onPress: (a: ResultAction) => void,
   ) {
     const { width: vw, height: vh } = scene.scale;
@@ -45,23 +51,20 @@ export class ResultPanel {
       dg.fillStyle(last ? THEME.player : ghostColor(i), 1).fillCircle(x0 + i * dr * 3, cy, dr);
     }
     this.root.add(dg);
-    if (opts.par !== undefined && opts.loops > opts.par) {
-      // Faint outline dots show how many loops par needs.
+    const compare =
+      opts.target ?? (opts.par !== undefined && opts.loops > opts.par ? opts.par : undefined);
+    if (compare !== undefined) {
+      // Outline dots: the friend's loops, or par when you used more.
       const pg = scene.add.graphics();
-      const px0 = cx - ((opts.par - 1) * dr * 3) / 2;
-      for (let i = 0; i < opts.par; i++)
+      const px0 = cx - ((compare - 1) * dr * 3) / 2;
+      for (let i = 0; i < compare; i++)
         pg.lineStyle(2, THEME.star, 0.8).strokeCircle(px0 + i * dr * 3, cy + dr * 3, dr * 0.7);
       this.root.add(pg);
     }
 
-    const size = Math.min(64 * DPR, h * 0.22);
+    const ids = opts.buttons;
+    const size = Math.min(64 * DPR, h * 0.22, (w * 0.9) / (ids.length * 1.5));
     const by = cy + h * 0.3;
-    const ids: ResultAction[] = [
-      'menu',
-      'restart',
-      'video',
-      ...(opts.hasNext ? (['next'] as const) : []),
-    ];
     ids.forEach((id, i) => {
       const x = cx + (i - (ids.length - 1) / 2) * size * 1.5;
       this.root.add(iconButton(scene, x, by, size, id, () => onPress(id)));
