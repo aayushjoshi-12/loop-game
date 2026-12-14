@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help install check lint typecheck test validate fmt run build preview zip solve smoke
+.PHONY: help install check lint typecheck test validate fmt run build preview zip android solve smoke
 
 help:
 	@echo "Targets:"
@@ -10,6 +10,7 @@ help:
 	@echo "  build      Production web build into dist/"
 	@echo "  preview    Serve the production build"
 	@echo "  zip        Build and zip dist/ for an itch.io HTML5 upload (loop-web.zip)"
+	@echo "  android    Build the web app and sync it into android/ (open in Android Studio to build)"
 	@echo "  solve      Solve a room: make solve R=src/levels/room-001.json"
 	@echo "  smoke      Run a smoke script: make smoke S=tmp/smoke_tests/1-foo-smoke.sh"
 
@@ -47,6 +48,10 @@ preview:
 
 zip: build
 	rm -f loop-web.zip && cd dist && zip -qr ../loop-web.zip . && cd .. && ls -lh loop-web.zip
+
+android: build
+	npx cap sync android
+	@echo "Next: npx cap open android  (needs Android Studio + JDK 21)"
 
 solve:
 	@test -n "$(R)" || { echo "usage: make solve R=src/levels/<file>.json"; exit 2; }

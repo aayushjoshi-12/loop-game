@@ -3,3 +3,5 @@ node_modules
 tmp
 package-lock.json
 docs/build-plan.md
+android
+ios

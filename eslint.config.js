@@ -4,7 +4,7 @@ import globals from 'globals';
 import prettier from 'eslint-config-prettier';
 
 export default tseslint.config(
-  { ignores: ['dist', 'node_modules', 'tmp'] },
+  { ignores: ['dist', 'node_modules', 'tmp', 'android', 'ios'] },
   js.configs.recommended,
   ...tseslint.configs.strict,
   {

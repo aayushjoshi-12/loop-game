@@ -20,9 +20,12 @@
     "validate": "tsx src/tools/validate.ts"
   },
   "dependencies": {
+    "@capacitor/core": "^9.2.0",
     "phaser": "^3.90.0"
   },
   "devDependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/cli": "^9.2.0",
     "@eslint/js": "^10.0.1",
     "@types/node": "^26.6.12",
     "eslint": "^10.17.0",
