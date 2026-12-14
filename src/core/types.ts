@@ -16,6 +16,12 @@ export interface LinkedTile {
   readonly link: string;
 }
 
+/** A tile with a direction: one-way tiles and laser emitters. */
+export interface DirTile {
+  readonly pos: Pos;
+  readonly dir: Direction;
+}
+
 export interface Room {
   readonly id: string;
   readonly name: string;
@@ -28,6 +34,12 @@ export interface Room {
   readonly exit: Pos;
   readonly plates: readonly LinkedTile[];
   readonly doors: readonly LinkedTile[];
+  /** Box start positions. */
+  readonly boxes: readonly Pos[];
+  /** One-way tiles: enter only moving in `dir`; never leave moving against it. */
+  readonly oneWays: readonly DirTile[];
+  /** Laser emitters (they sit on wall tiles) and the direction they fire. */
+  readonly lasers: readonly DirTile[];
 }
 
 /** Room file format in src/levels/*.json. */
@@ -38,7 +50,10 @@ export interface RoomJson {
   readonly par?: number;
   /**
    * One string per row, top to bottom. `#` wall, `.` floor, `S` start, `E` exit,
-   * `a`-`z` pressure plate, `A`-`Z` door (opens while all plates of the same letter are active).
+   * `a`-`h` pressure plate, `A`-`H` door (opens while all plates of the same letter are active),
+   * `*` box, `>` `<` `^` `v` one-way tile.
    */
   readonly grid: readonly string[];
+  /** Laser emitters. Each must sit on a `#` tile of the grid. */
+  readonly lasers?: readonly { readonly x: number; readonly y: number; readonly dir: Direction }[];
 }

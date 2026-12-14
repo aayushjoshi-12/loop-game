@@ -1,9 +1,9 @@
-import { samePos, type GameState } from './game';
+import { litTiles, samePos, type GameState } from './game';
 import type { Pos, Room } from './types';
 
 /**
  * Draw a room as ASCII, one string per row. `#` wall, `.` floor, `S` start, `E` exit, `a` plate,
- * `A` closed door, `+` open door. With a state: ghosts are digits 1-9 (`*` past 9), the live player
+ * `A` closed door, `+` open door, `*` box, `> < ^ v` one-way, `=` laser emitter, `~` lit tile. With a state: ghosts are digits 1-9 (`&` past 9), the live player
  * is `@`. When actors share a tile the live player wins, then the newest ghost.
  */
 export function roomToAscii(room: Room, state?: GameState): string[] {
@@ -18,8 +18,16 @@ export function roomToAscii(room: Room, state?: GameState): string[] {
   put(room.exit, 'E');
   for (const p of room.plates) put(p.pos, p.link);
   room.doors.forEach((d, i) => put(d.pos, state?.openDoors[i] ? '+' : d.link.toUpperCase()));
+  const arrows = { right: '>', left: '<', up: '^', down: 'v' } as const;
+  for (const o of room.oneWays) put(o.pos, arrows[o.dir]);
+  for (const l of room.lasers) put(l.pos, '=');
   if (state) {
-    state.ghostPos.forEach((g, i) => put(g, i < 9 ? String(i + 1) : '*'));
+    for (const id of litTiles(state))
+      put({ x: id % room.width, y: Math.floor(id / room.width) }, '~');
+  }
+  for (const b of state?.boxes ?? room.boxes) put(b, '*');
+  if (state) {
+    state.ghostPos.forEach((g, i) => put(g, i < 9 ? String(i + 1) : '&'));
     put(state.playerPos, '@');
   }
   return rows.map((r) => r.join(''));

@@ -11,7 +11,7 @@
  * (step, every actor's position, door states). That key is exact: the next state depends only on
  * it and the inputs chosen this step. The first k with a reachable solve is the par.
  *
- * Pruning: ghosts are interchangeable (see stateKey), and per actor, a move into a wall or off the grid is dropped because it is always
+ * Pruning: ghosts are interchangeable when the room allows it (see ghostsInterchangeable), and per actor, a move into a wall or off the grid is dropped because it is always
  * identical to 'wait'. Moves into doors are kept (they may succeed when the door is open).
  * Every step() call counts against `budget`; when it runs out the result is 'capped', never a guess.
  */
@@ -46,6 +46,7 @@ const DELTA: Record<Action, Pos> = {
 interface Node {
   /** Ghost positions in loop order, then the live player. */
   readonly positions: readonly Pos[];
+  readonly boxes: readonly Pos[];
   readonly openDoors: readonly boolean[];
   readonly parent: Node | null;
   /** Inputs (one per actor) that led here from the parent. */
@@ -108,9 +109,11 @@ function searchWithActors(room: Room, k: number, budget: number): LoopSearch {
   };
 
   const initial = newGame(room);
+  const interchangeable = ghostsInterchangeable(room);
   let layer: Node[] = [
     {
       positions: Array<Pos>(k).fill(room.start),
+      boxes: initial.boxes,
       openDoors: initial.openDoors,
       parent: null,
       inputs: [],
@@ -132,12 +135,13 @@ function searchWithActors(room: Room, k: number, budget: number): LoopSearch {
         const after = advance(room, s, node, inputs);
         const child: Node = {
           positions: [...after.ghostPos, after.playerPos],
+          boxes: after.boxes,
           openDoors: after.openDoors,
           parent: node,
           inputs,
         };
         if (after.solved) return { kind: 'found', loops: reconstruct(room, child, k), explored };
-        const key = stateKey(room, child);
+        const key = stateKey(room, child, interchangeable);
         if (!seen.has(key)) {
           seen.add(key);
           next.push(child);
@@ -161,20 +165,24 @@ function searchWithActors(room: Room, k: number, budget: number): LoopSearch {
 }
 
 /**
- * Dedupe key for a joint state. Ghosts are interchangeable under the current rules (walls, plates,
- * doors): no actor blocks or pushes another, so permuting ghosts (with their future inputs) gives
- * the same outcome. Their positions are therefore sorted. REVISIT when boxes, lasers or anything
- * order-sensitive arrive (milestone 6): then keep ghost order, i.e. set GHOSTS_INTERCHANGEABLE false.
+ * Ghosts are interchangeable when no actor can affect another through move order: true for
+ * walls, plates, doors, one-way tiles and lasers (beams use start-of-step positions, and any actor
+ * blocks a beam the same way). Boxes break it: who pushes first matters, and a box cannot be
+ * pushed onto an actor. Re-check this for every new element (paradox tiles will break it too).
  */
-export const GHOSTS_INTERCHANGEABLE = true;
+export function ghostsInterchangeable(room: Room): boolean {
+  return room.boxes.length === 0;
+}
 
-function stateKey(room: Room, node: Node): string {
+function stateKey(room: Room, node: Node, interchangeable: boolean): string {
   const ids = node.positions.map((p) => p.y * room.width + p.x);
   const player = ids.pop();
-  if (GHOSTS_INTERCHANGEABLE) ids.sort((a, b) => a - b);
+  if (interchangeable) ids.sort((a, b) => a - b);
+  // Boxes are identical, so their order never matters.
+  const boxes = node.boxes.map((p) => p.y * room.width + p.x).sort((a, b) => a - b);
   let doors = '';
   for (const o of node.openDoors) doors += o ? '1' : '0';
-  return `${ids.join(',')}|${player}|${doors}`;
+  return `${ids.join(',')}|${player}|${boxes.join(',')}|${doors}`;
 }
 
 /** One step through the real core rules, with this step's ghost inputs injected. */
@@ -192,6 +200,7 @@ function advance(room: Room, s: number, node: Node, inputs: readonly Action[]): 
     current: [],
     ghostPos: node.positions.slice(0, k - 1),
     playerPos: node.positions[k - 1] ?? room.start,
+    boxes: node.boxes,
     openDoors: node.openDoors,
     solved: false,
   };

@@ -1,4 +1,7 @@
-import type { LinkedTile, Pos, Room, RoomJson } from './types';
+import type { DirTile, Direction, LinkedTile, Pos, Room, RoomJson } from './types';
+
+const ONE_WAY: Record<string, Direction> = { '>': 'right', '<': 'left', '^': 'up', v: 'down' };
+const DIRECTIONS: readonly Direction[] = ['up', 'down', 'left', 'right'];
 
 export const ROOM_LIMITS = { minSize: 6, maxSize: 10, minLoop: 8, maxLoop: 30 } as const;
 
@@ -39,6 +42,8 @@ export function parseRoom(json: RoomJson): Room {
   const doors: LinkedTile[] = [];
   const starts: Pos[] = [];
   const exits: Pos[] = [];
+  const boxes: Pos[] = [];
+  const oneWays: DirTile[] = [];
 
   json.grid.forEach((row, y) => {
     [...row].forEach((ch, x) => {
@@ -46,8 +51,10 @@ export function parseRoom(json: RoomJson): Room {
       if (ch === '#') walls.push(pos);
       else if (ch === 'S') starts.push(pos);
       else if (ch === 'E') exits.push(pos);
-      else if (ch >= 'a' && ch <= 'z') plates.push({ pos, link: ch });
-      else if (ch >= 'A' && ch <= 'Z') doors.push({ pos, link: ch.toLowerCase() });
+      else if (ch === '*') boxes.push(pos);
+      else if (ONE_WAY[ch]) oneWays.push({ pos, dir: ONE_WAY[ch] });
+      else if (ch >= 'a' && ch <= 'h') plates.push({ pos, link: ch });
+      else if (ch >= 'A' && ch <= 'H') doors.push({ pos, link: ch.toLowerCase() });
       else if (ch !== '.') fail(`unknown tile '${ch}' at ${x},${y}`);
     });
   });
@@ -73,6 +80,12 @@ export function parseRoom(json: RoomJson): Room {
     }
   }
 
+  const lasers: DirTile[] = (json.lasers ?? []).map((l) => {
+    if (!DIRECTIONS.includes(l.dir)) fail(`laser at ${l.x},${l.y} has bad dir '${l.dir}'`);
+    if (json.grid[l.y]?.[l.x] !== '#') fail(`laser at ${l.x},${l.y} must sit on a wall '#'`);
+    return { pos: { x: l.x, y: l.y }, dir: l.dir };
+  });
+
   return {
     id,
     name: json.name ?? id,
@@ -85,5 +98,8 @@ export function parseRoom(json: RoomJson): Room {
     exit,
     plates,
     doors,
+    boxes,
+    oneWays,
+    lasers,
   };
 }

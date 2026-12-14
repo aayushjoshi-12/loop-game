@@ -38,6 +38,8 @@ Founding scope: [`context/v0/README.md`](./context/v0/README.md). Stack decision
 - The room is solved when the live player stands on the exit tile.
 - Score = number of loops used. Each room has a `par` (minimum loops, found by the solver) and earns stars at par, par+1, par+2.
 - Actors (player and ghosts) may share a tile, except on paradox tiles (added later).
+- Moves within a step see doors and laser beams as they were after the previous world update;
+  boxes and actor positions update as each actor moves (so a ghost's push happens before yours).
 
 Elements, introduced in this order (one new element about every 10 rooms):
 
@@ -45,9 +47,13 @@ Elements, introduced in this order (one new element about every 10 rooms):
 2. Pressure plate: active while any actor or box is on it.
 3. Door: open while its linked plate(s) are active. A door cannot close on an occupied tile.
    Door `A` links to every plate `a`; with several plates, all must be active.
-4. Box: pushed by moving into it; blocked if the tile beyond is not free.
-5. One-way tiles.
-6. Laser: blocks movement; an actor standing in the beam blocks it beyond that tile.
+4. Box: pushed by moving into it; blocked if the tile beyond is not free (wall, closed door,
+   another box, or any actor). Boxes press plates and keep doors from closing on them.
+5. One-way tiles: can be entered only moving in the arrow's direction, and never left moving
+   against it. Applies to boxes too.
+6. Laser: an emitter on a wall fires a beam that stops before the first wall, closed door, box or
+   actor. Actors cannot step into a lit tile; boxes can (and then block the beam). An actor
+   already in the beam's path (it got there while the beam was blocked) blocks it beyond.
 7. Conveyor: moves whatever stands on it one tile after the turn.
 8. Paradox tile: the live player may not share it with their own ghost (move is blocked).
 
@@ -77,8 +83,9 @@ make help                # every target
 
 ## Room files
 
-`src/levels/*.json`: `{ "id", "name"?, "loopLength", "par"?, "grid": [rows] }`. Grid chars: `#` wall,
-`.` floor, `S` start, `E` exit, `a`-`z` plate, `A`-`Z` door. Parsed and checked by
+`src/levels/*.json`: `{ "id", "name"?, "loopLength", "par"?, "grid": [rows], "lasers"? }`. Grid
+chars: `#` wall, `.` floor, `S` start, `E` exit, `a`-`h` plate, `A`-`H` door, `*` box,
+`> < ^ v` one-way. `lasers: [{ "x", "y", "dir" }]`, each on a `#` tile. Parsed and checked by
 `parseRoom` in `src/core/room.ts`.
 
 ## Solver
