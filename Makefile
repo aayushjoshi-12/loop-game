@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help install check lint typecheck test validate fmt run build preview zip android solve smoke
+.PHONY: help install check lint typecheck test validate fmt run build preview zip android desktop desktop-dev solve smoke
 
 help:
 	@echo "Targets:"
@@ -10,6 +10,8 @@ help:
 	@echo "  build      Production web build into dist/"
 	@echo "  preview    Serve the production build"
 	@echo "  zip        Build and zip dist/ for an itch.io HTML5 upload (loop-web.zip)"
+	@echo "  desktop    Desktop app via Tauri (.app + .dmg on macOS) into src-tauri/target/release/bundle/"
+	@echo "  desktop-dev  Run the desktop app against the dev server"
 	@echo "  android    Build the web app and sync it into android/ (open in Android Studio to build)"
 	@echo "  solve      Solve a room: make solve R=src/levels/room-001.json"
 	@echo "  smoke      Run a smoke script: make smoke S=tmp/smoke_tests/1-foo-smoke.sh"
@@ -48,6 +50,15 @@ preview:
 
 zip: build
 	rm -f loop-web.zip && cd dist && zip -qr ../loop-web.zip . && cd .. && ls -lh loop-web.zip
+
+# Homebrew's rustup is keg-only; add its bin and ~/.cargo/bin so cargo is found either way.
+RUST_PATH := $(HOME)/.cargo/bin:$(shell brew --prefix rustup 2>/dev/null)/bin
+
+desktop:
+	PATH="$(RUST_PATH):$$PATH" npx tauri build
+
+desktop-dev:
+	PATH="$(RUST_PATH):$$PATH" npx tauri dev
 
 android: build
 	npx cap sync android

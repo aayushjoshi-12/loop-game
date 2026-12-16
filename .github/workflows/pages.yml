@@ -1,11 +1,10 @@
-# Builds the web game and publishes it to GitHub Pages on every push to main.
+# Builds the web game and publishes it to GitHub Pages. Manual for now: Pages needs a public repo
+# (or GitHub Pro) and this repo is private. Once that changes, add `push: branches: [main]` below.
 # One-time setup on GitHub: Settings -> Pages -> Source: GitHub Actions.
 # Optional repository secrets: GA_GAME_KEY, GA_SECRET_KEY (GameAnalytics; empty = no analytics).
 name: Deploy to GitHub Pages
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:

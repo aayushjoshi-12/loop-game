@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Desktop app via Tauri 2 (`make desktop`, `.github/workflows/desktop.yml` for macOS/Windows/Linux),
+  app icon, new-user README, tester guide and playtest guide. Private GitHub repo; Pages workflow
+  made manual (Pages needs a public repo or GitHub Pro).
+
 - Milestone 7 (account-free part): GameAnalytics sink (lazy-loaded, keys via `VITE_GA_*`), neutral
   first-launch age question with child-safe mode (under 16: no analytics), ghost colour palettes
   and ghost trail unlocked by stars, GitHub Pages deploy workflow (`docs/hosting.md`), ADRs 0002 and 0003. Ads, purchases, Steam/Tauri and native builds deferred (ADR 0003).

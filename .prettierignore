@@ -5,3 +5,5 @@ package-lock.json
 docs/build-plan.md
 android
 ios
+src-tauri/target
+src-tauri/gen
