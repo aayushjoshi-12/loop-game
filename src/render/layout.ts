@@ -30,23 +30,29 @@ export function computeLayout(
   unit = 1,
 ): Layout {
   const pad = Math.round(Math.min(vw, vh) * 0.04);
-  const hudH = Math.round(Math.max(40 * unit, Math.min(72 * unit, vh * 0.09)));
+  const hudH = Math.round(Math.max(52 * unit, Math.min(88 * unit, vh * 0.11)));
   const ctrlH = Math.round(Math.max(64 * unit, Math.min(96 * unit, vh * 0.12)));
   const availW = vw - pad * 2;
   const availH = vh - hudH - ctrlH - pad * 2;
-  const tile = Math.max(8, Math.floor(Math.min(availW / cols, availH / rows)));
+  const raw = Math.max(8, Math.floor(Math.min(availW / cols, availH / rows)));
+  // Pixel art is 16px: snap to a multiple of 16 (crisp, even pixels) unless that wastes >15%.
+  const snapped = Math.floor(raw / 16) * 16;
+  const tile = snapped >= 16 && snapped / raw > 0.85 ? snapped : raw;
   const gridW = tile * cols;
   const gridH = tile * rows;
   const gridX = Math.round((vw - gridW) / 2);
   const gridY = Math.round(hudH + pad + (availH - gridH) / 2);
-  const hudW = Math.min(vw - pad * 2, Math.max(gridW, 280 * unit));
+  // Leave the top-right corner free for the help and sound buttons.
+  const corner = 120 * unit;
+  const hudW = Math.min(vw - pad * 2 - corner, Math.max(gridW, 280 * unit));
+  const hudX = Math.round(Math.max(pad, Math.min((vw - hudW) / 2, vw - corner - hudW)));
   return {
     tile,
     gridX,
     gridY,
     cols,
     rows,
-    hud: { x: Math.round((vw - hudW) / 2), y: Math.round(pad / 2), w: hudW, h: hudH },
+    hud: { x: hudX, y: Math.round(pad / 2), w: hudW, h: hudH },
     controls: { x: 0, y: vh - ctrlH, w: vw, h: ctrlH },
   };
 }

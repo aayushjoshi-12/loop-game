@@ -3,7 +3,9 @@ import type { Action, Direction, Pos } from '../core';
 /** Minimum swipe length in CSS pixels before a drag counts as a swipe. */
 export const SWIPE_MIN = 24;
 
-const KEYS: Record<string, Action | 'undo' | 'restart'> = {
+export type KeyCommand = Action | 'undo' | 'restart' | 'hint' | 'menu' | 'help' | 'sound';
+
+const KEYS: Record<string, KeyCommand> = {
   ArrowUp: 'up',
   ArrowDown: 'down',
   ArrowLeft: 'left',
@@ -17,10 +19,15 @@ const KEYS: Record<string, Action | 'undo' | 'restart'> = {
   KeyZ: 'undo',
   Backspace: 'undo',
   KeyR: 'restart',
+  KeyH: 'hint',
+  Escape: 'menu',
+  Slash: 'help',
+  F1: 'help',
+  KeyM: 'sound',
 };
 
 /** Map a KeyboardEvent.code to a command, or undefined. */
-export function keyCommand(code: string): Action | 'undo' | 'restart' | undefined {
+export function keyCommand(code: string): KeyCommand | undefined {
   return KEYS[code];
 }
 

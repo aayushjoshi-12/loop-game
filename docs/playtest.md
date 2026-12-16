@@ -1,7 +1,7 @@
 # Running a playtest (owner guide)
 
-Goal (build plan Gate 1): most testers solve room 1 **with no help** and want another room. Write
-down every place someone gets stuck.
+Goal (build plan Gate 1): most testers solve room 1 **with no help from you** (the in-game coach
+and How to play screen are fine) and want another room. Write down every place someone gets stuck.
 
 ## 1. Make the builds
 
@@ -18,7 +18,7 @@ The builds are unsigned, so testers see a one-time security prompt; the tester g
 ## 2. Send it
 
 Send each tester the right file (or link + password) and the contents of
-[tester-guide.md](tester-guide.md). Don't add tips about how to play.
+[tester-guide.md](tester-guide.md). Don't add your own tips: the game teaches itself.
 
 ## 3. Watch, don't help
 
@@ -30,8 +30,8 @@ a screen recording of the first 10 minutes.
 
 Copy this table into `tmp/playtest-<date>.md` (gitignored) and fill one row per tester:
 
-| Tester | System | Solved room 1 alone? | Time to solve room 1 | Furthest room | Stuck points | Wanted more? |
-| ------ | ------ | -------------------- | -------------------- | ------------- | ------------ | ------------ |
+| Tester | System | Solved room 1 alone? | Time to solve room 1 | Furthest room | Stuck points | Read the intro? | Laughed? | Wanted more? |
+| ------ | ------ | -------------------- | -------------------- | ------------- | ------------ | --------------- | -------- | ------------ |
 
 Pass if most testers solve room 1 alone and want another room. Turn each repeated stuck point
 into a ticket in `tmp/tickets/`.

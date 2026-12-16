@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+- Art, story and instructions pass: pixel-art sprites (Dave, Past Daves with VHS scanlines, office
+  carpet and walls with decorations, buttons, doors, Gary's boxes, one-way paint, lasers, elevator),
+  Pixelify Sans font, title screen with a looping parade, story intro, four chapter cards, element
+  cards, an ending, a memo and title for every room, Past Dave one-liners, a REWIND effect,
+  synthesised sound effects with a mute toggle, tutorial coach in rooms 1-3, How to play screen,
+  hover tooltips for every tile and button, labelled controls with key hints, a story result
+  panel, a chapter-grouped room list, and sprite-based replay videos with branding. New keys:
+  H hint, Esc rooms, ? help, M sound.
+- Soundtrack "Clocking Out": original chiptune funk (E Dorian, 104 BPM, swung), synthesised live;
+  lo-fi in rooms, tape-stop on rewind. The sound button cycles music+sound / sound only / mute.
+
 - Desktop app via Tauri 2 (`make desktop`, `.github/workflows/desktop.yml` for macOS/Windows/Linux),
   app icon, new-user README, tester guide and playtest guide. Private GitHub repo; Pages workflow
   made manual (Pages needs a public repo or GitHub Pro).

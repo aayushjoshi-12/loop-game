@@ -59,10 +59,23 @@ Elements, introduced in this order (one new element about every 10 rooms):
 
 ## Look and feel
 
-- Flat, abstract 2D. No cultural theme, no text needed to play.
-- Ghosts are colour-coded and numbered 1, 2, 3. The live player is brightest.
-- A step counter bar shows steps left in the loop.
-- Celebration size scales with the result: a big replay at par, a quiet one above it.
+Owner decision 2026-12-16: the game has a story, pixel-art sprites and on-screen instructions
+(this replaces the earlier "abstract, no text" direction).
+
+- **Story:** Dave from Accounts is trying to leave work at 4:59 PM on a Friday. Management's broken
+  Time Synergy Device keeps rewinding the office; every rewind leaves a Past Dave who repeats
+  exactly what Dave did. The exit is the elevator. Tone: dry, absurd office humour. All text lives
+  in `src/story/` (room titles and memos, chapters, intro, ending, quips), unit tested.
+- **Art:** hand-made 16x16 pixel art in `src/render/sprites/art.ts` (character maps, tested),
+  turned into nearest-neighbour textures at boot. Font: Pixelify Sans (OFL, `public/fonts/`).
+- **Teaching:** step-by-step coach bubbles in rooms 1-3 (`src/story/coach.ts`), a card the first
+  time each element appears, a How to play screen, and hover tooltips for every tile and button.
+- Past Daves are colour-tinted, numbered and drawn with VHS scanlines; the live Dave is in full colour.
+- A step counter bar shows steps left in the loop. Rewinds play a VHS "REWIND" effect.
+- Celebration size scales with the result. Sound effects are synthesised (`src/render/sfx.ts`).
+- Soundtrack "Clocking Out" (`src/render/music.ts`): an original retro chiptune funk loop, also
+  synthesised live (no audio files). Bright on the title screen, low-passed in rooms, tape-stop on
+  rewind. One button cycles music+sound / sound only / mute.
 
 ## Things we never add
 

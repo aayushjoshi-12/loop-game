@@ -9,7 +9,9 @@ import {
   type Room,
 } from '../../core';
 import { computeLayout, shareOffsets, tileCenter, type Layout } from '../layout';
-import { THEME, ghostColor, linkColor } from '../theme';
+import { roomStory } from '../../story/script';
+import { ghostCanvas, spriteCanvasCached } from '../sprites/textures';
+import { FONT, THEME } from '../theme';
 import { frameAt, type Timeline } from './timeline';
 
 export const VIDEO_W = 1080;
@@ -34,6 +36,7 @@ export function drawReplayFrame(
   tl: Timeline,
   ms: number,
   layout: Layout = videoLayout(room),
+  title = roomStory(room.id, room.name).title,
 ): void {
   const pos = frameAt(tl, ms);
   const trace = segments[pos.segment] ?? [];
@@ -49,7 +52,7 @@ export function drawReplayFrame(
   } else from = to = trace[lastIdx];
   if (!from || !to) return;
 
-  ctx.fillStyle = hex(THEME.bg);
+  ctx.fillStyle = '#14161c';
   ctx.fillRect(0, 0, VIDEO_W, VIDEO_H);
   // Fade between segments.
   const fade = pos.kind === 'gap' ? pos.t : pos.kind === 'intro' && pos.segment > 0 ? 1 - pos.t : 0;
@@ -58,7 +61,8 @@ export function drawReplayFrame(
   drawBoxes(ctx, layout, from, to, t);
   drawLasers(ctx, room, layout, t < 0.5 ? from : to);
   drawActors(ctx, layout, from, to, t);
-  drawHud(ctx, layout, t < 0.5 ? from : to, room.loopLength);
+  drawHud(ctx, layout, t < 0.5 ? from : to, room.loopLength, title);
+  drawBrand(ctx);
 
   const end = trace[lastIdx];
   if (pos.kind === 'outro' && end?.solved) drawBurst(ctx, layout, room.exit, pos.t);
@@ -69,69 +73,78 @@ export function drawReplayFrame(
   }
 }
 
+const img = spriteCanvasCached;
+
+function blit(
+  ctx: CanvasRenderingContext2D,
+  src: CanvasImageSource,
+  cx: number,
+  cy: number,
+  size: number,
+  angle = 0,
+): void {
+  ctx.save();
+  ctx.translate(cx, cy);
+  if (angle) ctx.rotate((angle * Math.PI) / 180);
+  ctx.drawImage(src, -size / 2, -size / 2, size, size);
+  ctx.restore();
+}
+
+const isWall = (room: Room, x: number, y: number) =>
+  x < 0 ||
+  y < 0 ||
+  x >= room.width ||
+  y >= room.height ||
+  room.walls.some((w) => w.x === x && w.y === y);
+
 function drawRoom(ctx: CanvasRenderingContext2D, room: Room, l: Layout, state: GameState): void {
   const { tile } = l;
+  ctx.imageSmoothingEnabled = false;
   for (let y = 0; y < room.height; y++) {
     for (let x = 0; x < room.width; x++) {
-      const px = l.gridX + x * tile;
-      const py = l.gridY + y * tile;
-      const wall = room.walls.some((w) => w.x === x && w.y === y);
-      ctx.fillStyle = hex(wall ? THEME.wall : THEME.floor);
-      ctx.fillRect(px, py, tile, tile);
-      if (wall) {
-        ctx.fillStyle = hex(THEME.wallTop);
-        ctx.fillRect(px + tile * 0.04, py + tile * 0.04, tile * 0.92, tile * 0.55);
+      const cx = l.gridX + (x + 0.5) * tile;
+      const cy = l.gridY + (y + 0.5) * tile;
+      if (isWall(room, x, y)) {
+        const front = !isWall(room, x, y + 1);
+        let deep = !front;
+        for (let dy = -1; dy <= 1 && deep; dy++)
+          for (let dx = -1; dx <= 1; dx++) {
+            const nx = x + dx;
+            const ny = y + dy;
+            if (nx >= 0 && ny >= 0 && nx < room.width && ny < room.height && !isWall(room, nx, ny))
+              deep = false;
+          }
+        blit(ctx, img(deep ? 'wall_deep' : front ? 'wall_front' : 'wall'), cx, cy, tile);
       } else {
-        ctx.strokeStyle = hex(THEME.floorLine);
-        ctx.lineWidth = 2;
-        ctx.strokeRect(px + 1, py + 1, tile - 2, tile - 2);
+        blit(ctx, img((x + y) % 2 === 0 ? 'carpet0' : 'carpet1'), cx, cy, tile);
+        if (isWall(room, x, y - 1)) {
+          ctx.fillStyle = 'rgba(0,0,0,0.28)';
+          ctx.fillRect(cx - tile / 2, cy - tile / 2, tile, tile * 0.18);
+        }
       }
     }
   }
-  const e = tileCenter(l, room.exit);
-  ctx.strokeStyle = hex(THEME.exit);
-  ctx.lineWidth = tile * 0.07;
-  ctx.strokeRect(e.x - tile * 0.32, e.y - tile * 0.32, tile * 0.64, tile * 0.64);
-  ctx.fillStyle = hex(THEME.exit, 0.35);
-  ctx.fillRect(e.x - tile * 0.16, e.y - tile * 0.16, tile * 0.32, tile * 0.32);
-
+  const st = tileCenter(l, room.start);
+  blit(ctx, img('start'), st.x, st.y, tile);
   for (const o of room.oneWays) {
     const c = tileCenter(l, o.pos);
-    const [dx, dy] = DIR[o.dir];
-    ctx.strokeStyle = hex(THEME.oneWay);
-    ctx.lineWidth = tile * 0.08;
-    for (const k of [-0.18, 0.12]) {
-      const tx = c.x + dx * (k + 0.14) * tile;
-      const ty = c.y + dy * (k + 0.14) * tile;
-      ctx.beginPath();
-      ctx.moveTo(tx - dx * 0.16 * tile - dy * 0.2 * tile, ty - dy * 0.16 * tile + dx * 0.2 * tile);
-      ctx.lineTo(tx, ty);
-      ctx.lineTo(tx - dx * 0.16 * tile + dy * 0.2 * tile, ty - dy * 0.16 * tile - dx * 0.2 * tile);
-      ctx.stroke();
-    }
+    blit(ctx, img('oneway'), c.x, c.y, tile, ANGLE[o.dir]);
+  }
+  for (const laser of room.lasers) {
+    const c = tileCenter(l, laser.pos);
+    blit(ctx, img('emitter'), c.x, c.y, tile, ANGLE[laser.dir]);
   }
   const plates = activePlates(state);
   room.plates.forEach((p, i) => {
     const c = tileCenter(l, p.pos);
-    const r = tile * 0.36;
-    ctx.fillStyle = hex(linkColor(p.link), plates[i] ? 0.9 : 0.25);
-    ctx.fillRect(c.x - r, c.y - r, r * 2, r * 2);
-    ctx.strokeStyle = hex(linkColor(p.link));
-    ctx.lineWidth = tile * 0.05;
-    ctx.strokeRect(c.x - r, c.y - r, r * 2, r * 2);
+    blit(ctx, img(plates[i] ? `plate_down_${p.link}` : `plate_up_${p.link}`), c.x, c.y, tile);
   });
   room.doors.forEach((d, i) => {
-    const px = l.gridX + d.pos.x * tile;
-    const py = l.gridY + d.pos.y * tile;
-    if (state.openDoors[i]) {
-      ctx.strokeStyle = hex(linkColor(d.link), 0.6);
-      ctx.lineWidth = tile * 0.05;
-      ctx.strokeRect(px + tile * 0.08, py + tile * 0.08, tile * 0.84, tile * 0.84);
-    } else {
-      ctx.fillStyle = hex(linkColor(d.link), 0.85);
-      ctx.fillRect(px + tile * 0.04, py + tile * 0.04, tile * 0.92, tile * 0.92);
-    }
+    const c = tileCenter(l, d.pos);
+    blit(ctx, img(state.openDoors[i] ? `door_open_${d.link}` : `door_${d.link}`), c.x, c.y, tile);
   });
+  const e = tileCenter(l, room.exit);
+  blit(ctx, img(state.solved ? 'elevator_open' : 'elevator'), e.x, e.y, tile);
 }
 
 const DIR: Record<Direction, [number, number]> = {
@@ -141,6 +154,8 @@ const DIR: Record<Direction, [number, number]> = {
   right: [1, 0],
 };
 
+const ANGLE: Record<Direction, number> = { right: 0, down: 90, left: 180, up: 270 };
+
 function drawBoxes(
   ctx: CanvasRenderingContext2D,
   l: Layout,
@@ -148,17 +163,11 @@ function drawBoxes(
   b: GameState,
   t: number,
 ): void {
-  const r = l.tile * 0.4;
   a.boxes.forEach((p, i) => {
     const q = b.boxes[i] ?? p;
     const ca = tileCenter(l, p);
     const cb = tileCenter(l, q);
-    const x = ca.x + (cb.x - ca.x) * t;
-    const y = ca.y + (cb.y - ca.y) * t;
-    ctx.fillStyle = hex(THEME.box);
-    ctx.fillRect(x - r, y - r, r * 2, r * 2);
-    ctx.fillStyle = hex(THEME.boxTop);
-    ctx.fillRect(x - r * 0.8, y - r * 0.8, r * 1.6, r * 1.25);
+    blit(ctx, img('box'), ca.x + (cb.x - ca.x) * t, ca.y + (cb.y - ca.y) * t, l.tile);
   });
 }
 
@@ -173,20 +182,18 @@ function drawLasers(ctx: CanvasRenderingContext2D, room: Room, l: Layout, s: Gam
       last = p;
       p = { x: p.x + dx, y: p.y + dy };
     }
-    const c = tileCenter(l, laser.pos);
-    const start = { x: c.x + dx * l.tile * 0.3, y: c.y + dy * l.tile * 0.3 };
-    ctx.fillStyle = hex(THEME.laser);
-    ctx.beginPath();
-    ctx.arc(start.x, start.y, l.tile * 0.14, 0, Math.PI * 2);
-    ctx.fill();
     if (!last) continue;
+    const c = tileCenter(l, laser.pos);
+    const start = { x: c.x + dx * l.tile * 0.45, y: c.y + dy * l.tile * 0.45 };
     const e = tileCenter(l, last);
     const end = { x: e.x + dx * l.tile * 0.5, y: e.y + dy * l.tile * 0.5 };
-    for (const [w, a] of [
-      [0.16, 0.25],
-      [0.05, 1],
+    for (const [w, color] of [
+      [0.34, 'rgba(255,45,85,0.12)'],
+      [0.18, 'rgba(255,45,85,0.3)'],
+      [0.07, 'rgba(255,102,128,1)'],
+      [0.025, 'rgba(255,224,230,1)'],
     ] as const) {
-      ctx.strokeStyle = hex(THEME.laser, a);
+      ctx.strokeStyle = color;
       ctx.lineWidth = l.tile * w;
       ctx.beginPath();
       ctx.moveTo(start.x, start.y);
@@ -216,45 +223,69 @@ function drawActors(
   const pa = placed(l, a);
   const pb = placed(l, b);
   const n = pa.length;
-  for (let i = 0; i < n; i++) {
+  const order = [...Array(n).keys()].sort((i, j) => (pa[i]?.y ?? 0) - (pa[j]?.y ?? 0));
+  for (const i of order) {
     const p = pa[i];
     const q = pb[i] ?? p;
     if (!p || !q) continue;
     const x = p.x + (q.x - p.x) * t;
-    const y = p.y + (q.y - p.y) * t;
+    const y = p.y + (q.y - p.y) * t - l.tile * 0.08;
     const live = i === n - 1;
-    if (live) {
-      ctx.fillStyle = hex(THEME.player, 0.18);
-      circle(ctx, x, y, l.tile * 0.42);
-      ctx.fillStyle = hex(THEME.player);
-      circle(ctx, x, y, l.tile * 0.3);
-    } else {
-      ctx.fillStyle = hex(ghostColor(i), 0.8);
-      circle(ctx, x, y, l.tile * 0.24);
-      ctx.fillStyle = hex(THEME.bg);
-      ctx.font = `bold ${Math.round(l.tile * 0.26)}px system-ui, sans-serif`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(String(i + 1), x, y + 1);
-    }
+    ctx.fillStyle = 'rgba(0,0,0,0.35)';
+    ctx.beginPath();
+    ctx.ellipse(x, y + l.tile * 0.44, l.tile * 0.3, l.tile * 0.09, 0, 0, Math.PI * 2);
+    ctx.fill();
+    const walking = t > 0.15 && t < 0.85 && (p.x !== q.x || p.y !== q.y);
+    const flip = q.x < p.x;
+    ctx.save();
+    ctx.translate(x, y);
+    if (flip) ctx.scale(-1, 1);
+    const src = live ? img(walking ? 'dave_step' : 'dave') : ghostCanvas(i);
+    ctx.drawImage(src, -l.tile * 0.46, -l.tile * 0.46, l.tile * 0.92, l.tile * 0.92);
+    ctx.restore();
   }
 }
 
-function drawHud(ctx: CanvasRenderingContext2D, l: Layout, s: GameState, L: number): void {
+function drawHud(
+  ctx: CanvasRenderingContext2D,
+  l: Layout,
+  s: GameState,
+  L: number,
+  title: string,
+): void {
   const { hud } = l;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = '#ffd54f';
+  ctx.font = `bold 64px ${FONT}`;
+  ctx.fillText(title, VIDEO_W / 2, hud.y + 70, VIDEO_W * 0.9);
   const left = L - s.step;
   const gap = 10;
   const segW = (hud.w - gap * (L - 1)) / L;
-  const y = hud.y + hud.h * 0.6;
+  const y = hud.y + hud.h * 0.75;
+  ctx.fillStyle = '#0e0f18';
+  ctx.fillRect(hud.x - 8, y - 8, hud.w + 16, 40);
   for (let i = 0; i < L; i++) {
-    ctx.fillStyle = i < left ? hex(THEME.hudFill) : hex(THEME.hudDim, 0.6);
+    ctx.fillStyle = i < left ? (left <= 3 ? '#ff6b6b' : '#7cffb2') : '#2d3350';
     ctx.fillRect(hud.x + i * (segW + gap), y, segW, 24);
   }
   const loops = s.ghosts.length + 1;
+  ctx.imageSmoothingEnabled = false;
   for (let i = 0; i < loops; i++) {
-    ctx.fillStyle = i === loops - 1 ? hex(THEME.player) : hex(ghostColor(i));
-    circle(ctx, VIDEO_W / 2 + (i - (loops - 1) / 2) * 70, y + 100, 22);
+    const src = i === loops - 1 ? img('dave') : ghostCanvas(i);
+    ctx.drawImage(src, VIDEO_W / 2 + (i - (loops - 1) / 2) * 90 - 40, y + 50, 80, 80);
   }
+}
+
+/** Bottom band: the game's name and a call to play. */
+function drawBrand(ctx: CanvasRenderingContext2D): void {
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#ffd54f';
+  ctx.font = `bold 120px ${FONT}`;
+  ctx.fillText('LOOP', VIDEO_W / 2, VIDEO_H - 190);
+  ctx.fillStyle = '#a9b0c0';
+  ctx.font = `44px ${FONT}`;
+  ctx.fillText('Leaving work is a team effort.', VIDEO_W / 2, VIDEO_H - 110);
 }
 
 function drawBurst(ctx: CanvasRenderingContext2D, l: Layout, exit: Pos, t: number): void {
@@ -274,10 +305,4 @@ function drawBurst(ctx: CanvasRenderingContext2D, l: Layout, exit: Pos, t: numbe
 function drawMiss(ctx: CanvasRenderingContext2D, t: number): void {
   ctx.fillStyle = `rgba(255,90,90,${0.25 * (1 - t)})`;
   ctx.fillRect(0, 0, VIDEO_W, VIDEO_H);
-}
-
-function circle(ctx: CanvasRenderingContext2D, x: number, y: number, r: number): void {
-  ctx.beginPath();
-  ctx.arc(x, y, r, 0, Math.PI * 2);
-  ctx.fill();
 }

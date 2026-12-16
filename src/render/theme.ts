@@ -1,6 +1,6 @@
 import { activePalette } from './palettes';
 
-/** Flat, abstract palette. Ghost colours are distinct from link (plate/door) colours. */
+/** UI colours. Sprites have their own palettes (sprites/art.ts). */
 export const THEME = {
   bg: 0x14161c,
   floor: 0x222631,
@@ -26,6 +26,10 @@ export const LINK_COLORS: Record<string, number> = {
   b: 0x40c0a0,
   c: 0xd060a0,
   d: 0x8fa8ff,
+  e: 0xff9f43,
+  f: 0xb388ff,
+  g: 0x7cd67c,
+  h: 0xff6b6b,
 };
 
 /** Ghost colour from the active cosmetic palette (see palettes.ts). */
@@ -36,4 +40,7 @@ export const ghostColor = (i: number): number => {
 export const linkColor = (link: string): number => LINK_COLORS[link] ?? 0xc0c0c0;
 
 /** Animation timings in ms. */
-export const TIMING = { step: 120, undo: 80, loopReset: 400, bump: 90 } as const;
+export const TIMING = { step: 140, undo: 80, loopReset: 700, bump: 110 } as const;
+
+/** UI font (bundled, OFL): public/fonts/PixelifySans.ttf. */
+export const FONT = '"Pixelify Sans", system-ui, sans-serif';

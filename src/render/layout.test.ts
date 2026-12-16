@@ -16,6 +16,21 @@ describe('layout', () => {
     }
   });
 
+  it('keeps the HUD clear of the top-right buttons', () => {
+    for (const [vw, vh] of [
+      [390, 844],
+      [1280, 720],
+    ] as const) {
+      const l = computeLayout(vw, vh, 7, 6);
+      expect(l.hud.x + l.hud.w).toBeLessThanOrEqual(vw - 120);
+    }
+  });
+
+  it('snaps tiles to multiples of 16 when that costs little space', () => {
+    const l = computeLayout(1920, 1080, 10, 7);
+    expect(l.tile % 16).toBe(0);
+  });
+
   it('maps tiles to pixels and back', () => {
     const l = computeLayout(800, 800, 7, 6);
     const c = tileCenter(l, { x: 3, y: 2 });

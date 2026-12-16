@@ -11,6 +11,13 @@ describe('input mapping', () => {
     expect(keyCommand('KeyQ')).toBeUndefined();
   });
 
+  it('maps hint, menu, help and sound keys', () => {
+    expect(keyCommand('KeyH')).toBe('hint');
+    expect(keyCommand('Escape')).toBe('menu');
+    expect(keyCommand('Slash')).toBe('help');
+    expect(keyCommand('KeyM')).toBe('sound');
+  });
+
   it('turns long drags into swipes and short ones into taps', () => {
     expect(swipeDirection(40, 5)).toBe('right');
     expect(swipeDirection(-40, 10)).toBe('left');

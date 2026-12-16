@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
-import { THEME } from './theme';
+import { hideTip, showTip } from '../ui/Tooltip';
+import { sfx, unlockAudio } from './sfx';
+import { FONT, THEME } from './theme';
 
 export type IconId =
   | 'wait'
@@ -14,7 +16,12 @@ export type IconId =
   | 'daily'
   | 'hint'
   | 'palette'
-  | 'trail';
+  | 'trail'
+  | 'help'
+  | 'sound'
+  | 'mute'
+  | 'sfx'
+  | 'home';
 
 /** Draw a text-free icon centred at (0,0) for a button of the given size. */
 export function drawIcon(
@@ -102,6 +109,37 @@ export function drawIcon(
       g.fillRect(-s * 0.4, s * 0.6, s * 0.8, w);
       g.fillRect(-s * 0.3, s * 0.95, s * 0.6, w);
       break;
+    case 'help': // question mark
+      g.beginPath();
+      g.arc(0, -s * 0.45, s * 0.6, deg(200), deg(60), false);
+      g.strokePath();
+      g.lineBetween(s * 0.3, -s * 0.0, 0, s * 0.35);
+      g.fillCircle(0, s * 0.95, w * 0.8);
+      break;
+    case 'sound':
+    case 'sfx':
+    case 'mute': // speaker: two waves (all), one wave (sound effects only), or a cross
+      g.fillRect(-s, -s * 0.4, s * 0.6, s * 0.8);
+      g.fillTriangle(-s * 0.5, -s * 0.4, s * 0.2, -s, s * 0.2, s);
+      g.fillTriangle(-s * 0.5, s * 0.4, s * 0.2, -s, s * 0.2, s);
+      if (id !== 'mute') {
+        g.beginPath();
+        g.arc(s * 0.3, 0, s * 0.55, deg(-50), deg(50), false);
+        g.strokePath();
+      }
+      if (id === 'sound') {
+        g.beginPath();
+        g.arc(s * 0.3, 0, s * 1.0, deg(-50), deg(50), false);
+        g.strokePath();
+      } else if (id === 'mute') {
+        g.lineBetween(s * 0.55, -s * 0.45, s * 1.25, s * 0.45);
+        g.lineBetween(s * 1.25, -s * 0.45, s * 0.55, s * 0.45);
+      }
+      break;
+    case 'home': // house
+      g.fillTriangle(-s * 1.1, -s * 0.1, s * 1.1, -s * 0.1, 0, -s * 1.1);
+      g.fillRect(-s * 0.75, -s * 0.15, s * 1.5, s * 1.1);
+      break;
     case 'palette': // three dots in a ring
       for (let k = 0; k < 3; k++) {
         const a = deg(-90 + k * 120);
@@ -148,6 +186,16 @@ export function drawStar(
 }
 
 /** A round icon button. Returns its container; `onPress` fires on pointerdown. */
+export interface ButtonOpts {
+  /** Small text under the button. */
+  readonly label?: string;
+  /** Hover tooltip (mouse only). */
+  readonly tip?: string;
+  /** Green "main action" style. */
+  readonly primary?: boolean;
+}
+
+/** A chunky pixel-style key with an icon, optional label and hover tooltip. */
 export function iconButton(
   scene: Phaser.Scene,
   x: number,
@@ -155,26 +203,82 @@ export function iconButton(
   size: number,
   id: IconId,
   onPress: () => void,
+  opts: ButtonOpts = {},
 ): Phaser.GameObjects.Container {
   const c = scene.add.container(x, y);
-  const bg = scene.add.circle(0, 0, size / 2, THEME.button, 1);
+  const bg = scene.add.graphics();
+  const r = size * 0.22;
+  const face = opts.primary ? 0x2f9e6a : 0x3a4166;
+  const draw = (hover: boolean) => {
+    bg.clear();
+    bg.fillStyle(0x0e0f18, 1).fillRoundedRect(-size / 2 - 3, -size / 2 - 3, size + 6, size + 9, r);
+    bg.fillStyle(face, 1).fillRoundedRect(-size / 2, -size / 2, size, size, r);
+    bg.fillStyle(0x000000, 0.3).fillRoundedRect(-size / 2, size * 0.3, size, size * 0.2, {
+      tl: 0,
+      tr: 0,
+      bl: r,
+      br: r,
+    });
+    bg.fillStyle(0xffffff, hover ? 0.22 : 0.1).fillRoundedRect(
+      -size / 2 + 3,
+      -size / 2 + 3,
+      size - 6,
+      size * 0.16,
+      r * 0.6,
+    );
+  };
+  draw(false);
   const icon = scene.add.graphics();
-  drawIcon(icon, id, size);
+  drawIcon(icon, id, size, 0xf3f1ea);
+  icon.y = -size * 0.04;
   c.add([bg, icon]);
+  if (opts.label) {
+    c.add(
+      scene.add
+        .text(0, size / 2 + 8, opts.label, {
+          fontFamily: FONT,
+          fontSize: `${Math.max(11, Math.round(size * 0.24))}px`,
+          color: '#a9b0c0',
+        })
+        .setOrigin(0.5, 0),
+    );
+  }
   c.setSize(size, size);
-  c.setInteractive(
-    new Phaser.Geom.Circle(size / 2, size / 2, size / 2),
-    Phaser.Geom.Circle.Contains,
-  );
+  c.setInteractive({ useHandCursor: true });
   c.on(
     'pointerdown',
     (_p: Phaser.Input.Pointer, _x: number, _y: number, e: Phaser.Types.Input.EventData) => {
       e.stopPropagation();
-      c.setScale(0.9);
+      c.setScale(0.92);
+      unlockAudio();
+      sfx.click();
       onPress();
     },
   );
   c.on('pointerup', () => c.setScale(1));
-  c.on('pointerout', () => c.setScale(1));
+  c.on('pointerover', (p: Phaser.Input.Pointer) => {
+    draw(true);
+    if (opts.tip && isMouse(p)) {
+      const ev = p.event as MouseEvent;
+      showTip(opts.tip, ev.clientX, ev.clientY, c);
+    }
+  });
+  c.on('pointermove', (p: Phaser.Input.Pointer) => {
+    if (opts.tip && isMouse(p)) {
+      const ev = p.event as MouseEvent;
+      showTip(opts.tip, ev.clientX, ev.clientY, c);
+    }
+  });
+  c.on('pointerout', () => {
+    c.setScale(1);
+    draw(false);
+    hideTip(c);
+  });
+  c.once('destroy', () => hideTip(c));
   return c;
+}
+
+/** True for a real mouse (tooltips are hover-only; touch never shows them). */
+export function isMouse(p: Phaser.Input.Pointer): boolean {
+  return (p.event as PointerEvent | undefined)?.pointerType === 'mouse' || p.wasTouch === false;
 }

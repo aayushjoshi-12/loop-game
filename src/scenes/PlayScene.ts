@@ -26,7 +26,27 @@ import { analytics } from '../analytics';
 import { CAMPAIGN, DAILY, findRoom } from '../levels';
 import { linkUrl } from '../platform/links';
 import { shareOrCopy } from '../platform/share';
-import { loadProfile, loadProgress, saveProgress } from '../platform/storage';
+import { loadProfile, loadProgress, saveProfile, saveProgress } from '../platform/storage';
+import { isMouse } from '../render/icons';
+import { cycleAudio } from '../render/audioSettings';
+import { music } from '../render/music';
+import { sfx, unlockAudio } from '../render/sfx';
+import { coachMessage } from '../story/coach';
+import { describeTile } from '../story/describe';
+import {
+  BUMP_LINES,
+  ELEMENT_CARDS,
+  ENDING,
+  INTRO,
+  chapterStartingAt,
+  dailyMemo,
+  quipFor,
+  roomStory,
+} from '../story/script';
+import { hideMemo, setCoach, showCard, showHowTo, showMemo, showPanels } from '../ui/screens';
+import { modalOpen } from '../ui/dom';
+import { hideTip, showTip } from '../ui/Tooltip';
+import { withSeen } from '../core';
 import { Controls, type ControlId } from '../render/Controls';
 import { HintArrow } from '../render/HintArrow';
 import { computeLayout, tileAt, type Layout } from '../render/layout';
@@ -37,7 +57,7 @@ import { TIMING } from '../render/theme';
 import { ReplayOverlay } from './ReplayOverlay';
 import { keyCommand, SWIPE_MIN, swipeDirection, tapAction } from './input';
 
-type Command = Action | 'undo' | 'restart' | 'menu' | 'share' | 'hint';
+type Command = Action | 'undo' | 'restart' | 'menu' | 'share' | 'hint' | 'help' | 'sound';
 
 const DIRS: Record<Action, { x: number; y: number }> = {
   up: { x: 0, y: -1 },
@@ -83,6 +103,9 @@ export class PlayScene extends Phaser.Scene {
   /** A quit is reported once per attempt; any new input re-arms it. */
   private quitTracked = false;
   private downAt: { x: number; y: number; inControls: boolean } | undefined;
+  private bumps = 0;
+  /** Last input came from touch (coach wording). */
+  private touch = window.matchMedia('(pointer: coarse)').matches;
 
   constructor() {
     super('play');
@@ -118,6 +141,7 @@ export class PlayScene extends Phaser.Scene {
   }
 
   create(): void {
+    music.setMood('room');
     this.build();
     this.roomStartedAt = analytics.elapsed();
     analytics.track({ name: 'room_start', room: this.room.id });
@@ -128,16 +152,31 @@ export class PlayScene extends Phaser.Scene {
       this.trackQuit();
       window.removeEventListener('pagehide', onExit);
       this.scale.off('resize', this.onResize, this);
+      hideMemo(true);
+      setCoach(undefined, 0);
+      hideTip('board');
     });
 
     this.input.keyboard?.on('keydown', (e: KeyboardEvent) => {
+      unlockAudio();
+      this.touch = false;
+      if (modalOpen()) return;
+      if (e.code === 'Enter' && this.result) {
+        this.onResult(this.hasNext() ? 'next' : this.isFinale() ? 'ending' : 'menu');
+        return;
+      }
       const cmd = keyCommand(e.code);
       if (!cmd) return;
       e.preventDefault();
       this.command(cmd);
     });
+    this.input.on('pointermove', (p: Phaser.Input.Pointer) => this.hover(p));
+    this.input.on('gameout', () => hideTip('board'));
+    void this.openingScreens();
 
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
+      unlockAudio();
+      this.touch = !isMouse(p);
       this.downAt = { x: p.x, y: p.y, inControls: p.y >= this.layout.controls.y };
     });
     this.input.on('pointerup', (p: Phaser.Input.Pointer) => {
@@ -160,7 +199,21 @@ export class PlayScene extends Phaser.Scene {
     return this.session;
   }
 
+  private backdrop: Phaser.GameObjects.Container | undefined;
+
   private build(): void {
+    this.backdrop?.destroy(true);
+    const { width: vw, height: vh } = this.scale;
+    const t = 64 * DPR;
+    this.backdrop = this.add.container(0, 0).setAlpha(0.22);
+    for (let y = 0; y < vh / t + 1; y++)
+      for (let x = 0; x < vw / t + 1; x++)
+        this.backdrop.add(
+          this.add
+            .image(x * t, y * t, (x + y) % 2 ? 'carpet1' : 'carpet0')
+            .setOrigin(0)
+            .setDisplaySize(t, t),
+        );
     this.view?.destroy();
     this.controls?.destroy();
     this.hint?.destroy();
@@ -174,7 +227,7 @@ export class PlayScene extends Phaser.Scene {
       this.room.height,
       DPR,
     );
-    this.view = new RoomView(this, this.room, this.layout);
+    this.view = new RoomView(this, this.room, this.layout, this.heading());
     if (this.kind === 'beat') this.view.target = this.friend?.loops.length;
     this.view.trail = loadProfile().trail;
     this.controls = new Controls(this, this.layout, (id: ControlId) => this.command(id));
@@ -215,6 +268,16 @@ export class PlayScene extends Phaser.Scene {
       this.scene.start('menu', { browse: true });
       return;
     }
+    if (cmd === 'help') {
+      await showHowTo(this.reached());
+      return;
+    }
+    if (cmd === 'sound') {
+      cycleAudio();
+      this.controls?.refresh();
+      this.refreshControls();
+      return;
+    }
     if (cmd === 'share') {
       await this.shareProgress();
       return;
@@ -238,6 +301,7 @@ export class PlayScene extends Phaser.Scene {
       this.session = restart(this.session);
       this.refreshHintGhost();
       await view.loopReset(this.session.state);
+      this.updateCoach();
       return;
     }
     if (cmd === 'undo') {
@@ -254,6 +318,9 @@ export class PlayScene extends Phaser.Scene {
     const before = this.session.state;
     const next = act(this.session, cmd);
     if (next === this.session) return;
+    hideMemo();
+    if (cmd === 'wait') sfx.wait();
+    else sfx.step();
     this.session = next;
     const s = next.state;
     if (
@@ -262,12 +329,17 @@ export class PlayScene extends Phaser.Scene {
       s.playerPos.y === before.playerPos.y
     ) {
       await view.sync(s);
-      await view.bump(DIRS[cmd]);
+      this.bumps++;
+      await view.bump(
+        DIRS[cmd],
+        this.bumps % 3 === 1 ? BUMP_LINES[this.bumps % BUMP_LINES.length] : undefined,
+      );
     } else {
       await view.sync(s);
     }
     this.updateHint();
     if (s.solved) {
+      setCoach(undefined, 0);
       this.refreshControls();
       this.hint?.destroy();
       this.hint = undefined;
@@ -296,9 +368,15 @@ export class PlayScene extends Phaser.Scene {
         loop: loopsUsed(this.session.state),
       });
       this.refreshHintGhost();
-      await view.loopReset(this.session.state);
+      setCoach(undefined, 0);
+      music.rewind();
+      await view.loopReset(
+        this.session.state,
+        quipFor(this.index, this.session.state.ghosts.length),
+      );
       this.updateHint();
     }
+    this.updateCoach();
   }
 
   /** Steps played in this room: full finished loops plus the current loop. */
@@ -341,11 +419,12 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private showResult(): void {
+    hideTip('any');
     this.result?.destroy();
     const buttons: ResultAction[] = ['menu', 'restart', 'video', 'share'];
     if (this.kind === 'beat') buttons.push('watch');
-    const hasNext = this.kind === 'campaign' && this.index < CAMPAIGN.length - 1;
-    if (hasNext) buttons.push('next');
+    if (this.hasNext()) buttons.push('next');
+    else if (this.isFinale()) buttons.push('ending');
     this.result = new ResultPanel(
       this,
       {
@@ -354,14 +433,120 @@ export class PlayScene extends Phaser.Scene {
         buttons,
         ...(this.kind === 'beat' && this.friend ? { target: this.friend.loops.length } : {}),
       },
-      (a: ResultAction) => {
-        if (a === 'next') this.scene.restart({ index: this.index + 1 });
-        else if (a === 'video') this.openReplay();
-        else if (a === 'watch') this.openReplay(this.friend?.loops);
-        else if (a === 'share') void this.shareResult();
-        else this.command(a);
-      },
+      (a: ResultAction) => this.onResult(a),
     );
+  }
+
+  private onResult(a: ResultAction): void {
+    if (a === 'next') this.scene.restart({ index: this.index + 1 });
+    else if (a === 'video') this.openReplay();
+    else if (a === 'watch') this.openReplay(this.friend?.loops);
+    else if (a === 'share') void this.shareResult();
+    else if (a === 'ending')
+      void showPanels(ENDING, '5:00 PM').then(() => this.scene.start('menu', { browse: true }));
+    else this.command(a);
+  }
+
+  private hasNext(): boolean {
+    return this.kind === 'campaign' && this.index < CAMPAIGN.length - 1;
+  }
+
+  private isFinale(): boolean {
+    return this.kind === 'campaign' && this.index === CAMPAIGN.length - 1;
+  }
+
+  /** HUD title: "3 · Two Doors, No Waiting", "Daily Loop #12", or the room's story title. */
+  private heading(): string {
+    if (this.kind === 'daily') return dailyMemo(dailyNumber(this.day)).title;
+    const story = roomStory(this.room.id, this.room.name);
+    return this.kind === 'campaign' ? `${this.index + 1} · ${story.title}` : story.title;
+  }
+
+  /** Which elements the player has met (how-to dims the rest). */
+  private reached(): { box: boolean; oneway: boolean; laser: boolean } {
+    const seen = (id: string) => {
+      const card = ELEMENT_CARDS.find((c) => c.id === id);
+      const at = CAMPAIGN.findIndex((r) => r.id === card?.room);
+      const p = loadProgress();
+      return (
+        this.kind !== 'campaign' ||
+        this.index >= at ||
+        CAMPAIGN.slice(at).some((r) => p.rooms[r.id] !== undefined)
+      );
+    };
+    return { box: seen('box'), oneway: seen('oneway'), laser: seen('laser') };
+  }
+
+  /**
+   * Story beats before play: the intro (first time in room 1), a chapter card, a card for a new
+   * element, then the room's memo. Each card shows once.
+   */
+  private async openingScreens(): Promise<void> {
+    let profile = loadProfile();
+    const once = async (id: string, show: () => Promise<void>) => {
+      if (profile.seen.includes(id)) return;
+      await show();
+      profile = withSeen(loadProfile(), id);
+      saveProfile(profile);
+    };
+    if (this.kind === 'campaign') {
+      if (this.index === 0) await once('intro', () => showPanels(INTRO, 'Friday, 4:59 PM'));
+      const chapter = chapterStartingAt(this.index);
+      if (chapter)
+        await once(`chapter:${chapter.start}`, () =>
+          showCard(chapter.title, chapter.lines, [chapter.sprite], 'Clock in'),
+        );
+      const card = ELEMENT_CARDS.find((c) => c.room === this.room.id);
+      if (card)
+        await once(`card:${card.id}`, () => showCard(card.title, [card.text], card.sprites));
+    }
+    if (!this.scene.isActive()) return;
+    const story =
+      this.kind === 'daily'
+        ? dailyMemo(dailyNumber(this.day))
+        : roomStory(this.room.id, this.room.name);
+    const from =
+      this.kind === 'daily'
+        ? 'Memo from Management · today only'
+        : this.kind === 'campaign'
+          ? `Memo from Management · room ${this.index + 1} of ${CAMPAIGN.length}`
+          : 'A friend sent you this room';
+    showMemo(from, story.title, story.memo);
+    this.updateCoach();
+  }
+
+  private updateCoach(): void {
+    if (this.kind !== 'campaign' || !this.layout) {
+      setCoach(undefined, 0);
+      return;
+    }
+    const msg = coachMessage(this.index, this.session.state, this.touch);
+    setCoach(msg, this.layout.controls.y / DPR);
+  }
+
+  /** Hover tooltips for the board and the clock (mouse only). */
+  private hover(p: Phaser.Input.Pointer): void {
+    if (!isMouse(p) || modalOpen() || this.result) {
+      hideTip('board');
+      return;
+    }
+    const ev = p.event as MouseEvent;
+    const { hud } = this.layout;
+    if (p.x >= hud.x && p.x <= hud.x + hud.w && p.y >= hud.y && p.y <= hud.y + hud.h) {
+      const st = this.session.state;
+      const left = this.room.loopLength - st.step;
+      showTip(
+        `The clock. ${left} step${left === 1 ? '' : 's'} until time rewinds. Each head below is one Dave: ${st.ghosts.length} Past Dave${st.ghosts.length === 1 ? '' : 's'} and you.`,
+        ev.clientX,
+        ev.clientY,
+        'board',
+      );
+      return;
+    }
+    const tile = tileAt(this.layout, p.x, p.y);
+    const text = tile && describeTile(this.session.state, tile);
+    if (text) showTip(text, ev.clientX, ev.clientY, 'board');
+    else hideTip('board');
   }
 
   /** The title used in share text: "Loop #212" for dailies, "Loop room 12" otherwise. */

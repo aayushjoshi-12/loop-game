@@ -10,12 +10,21 @@ export interface Profile {
   readonly birthYear?: number;
   readonly palette: string;
   readonly trail: boolean;
+  /** Sound effects on. */
+  readonly sound: boolean;
+  /** Soundtrack on. */
+  readonly music: boolean;
+  /** Story screens and element cards already shown (ids like 'intro', 'card:box'). */
+  readonly seen: readonly string[];
 }
 
 export const defaultProfile = (): Profile => ({
   version: PROFILE_VERSION,
   palette: 'classic',
   trail: false,
+  sound: true,
+  music: true,
+  seen: [],
 });
 
 /**
@@ -39,8 +48,18 @@ export function parseProfile(raw: string | null): Profile {
       ...(Number.isInteger(by) && (by as number) > 1900 ? { birthYear: by as number } : {}),
       palette: typeof d['palette'] === 'string' ? d['palette'] : base.palette,
       trail: d['trail'] === true,
+      sound: d['sound'] !== false,
+      music: d['music'] !== false,
+      seen: Array.isArray(d['seen'])
+        ? (d['seen'] as unknown[]).filter((x): x is string => typeof x === 'string')
+        : [],
     };
   } catch {
     return base;
   }
+}
+
+/** Mark a story screen or card as seen (idempotent). */
+export function withSeen(p: Profile, id: string): Profile {
+  return p.seen.includes(id) ? p : { ...p, seen: [...p.seen, id] };
 }
