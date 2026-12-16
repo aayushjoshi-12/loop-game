@@ -46,5 +46,5 @@ rules and contributor rules.
 All art, story, sound effects and music ("Clocking Out") are original and generated in code.
 Fonts, both under the SIL Open Font License 1.1 (licence texts in `public/fonts/`):
 
-- [Pixelify Sans](https://github.com/eifetx/Pixelify-Sans) , © The Pixelify Sans Project Authors (letters).
-- [Silkscreen](https://github.com/googlefonts/silkscreen) , © The Silkscreen Project Authors (digits).
+- [Pixelify Sans](https://github.com/eifetx/Pixelify-Sans), © The Pixelify Sans Project Authors (letters).
+- [Silkscreen](https://github.com/googlefonts/silkscreen), © The Silkscreen Project Authors (digits).
