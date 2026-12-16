@@ -18,8 +18,8 @@ import { PlayScene } from './scenes/PlayScene';
 // Canvas text needs the pixel font loaded first (bundled; falls back after 1.5 s).
 await Promise.race([
   document.fonts
-    .load('700 20px "Pixelify Sans"')
-    .then(() => document.fonts.load('400 20px "Pixelify Sans"')),
+    .load('700 20px "Pixelify Sans"', 'Ab0')
+    .then(() => document.fonts.load('400 20px "Pixelify Sans"', 'Ab0')),
   new Promise((r) => setTimeout(r, 1500)),
 ]).catch(() => undefined);
 

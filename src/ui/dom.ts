@@ -63,3 +63,11 @@ export function modal(
 export function modalOpen(): boolean {
   return document.querySelector('.lp-overlay') !== null;
 }
+
+/**
+ * Focus after the current key event finishes. Focusing during a keydown lets the browser's default
+ * action for that key (Enter = click) land on the new button.
+ */
+export function focusSoon(el: HTMLElement | null | undefined): void {
+  window.setTimeout(() => el?.focus(), 0);
+}

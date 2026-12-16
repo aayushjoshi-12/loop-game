@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+- Fix: moves typed during an animation are now buffered in order instead of only the latest one
+  kept, so fast play no longer drops or reorders moves (which also changed what Past Daves did).
+- Fix: the laser element card crashed on a missing `beam` sprite; a test now checks every sprite
+  the story screens use.
+- Fix: pressing Enter on the last room's result skipped the first ending panel.
+- Digits now use Silkscreen (OFL): Pixelify Sans's 2 and 5 read as 8 and S.
+
 - Art, story and instructions pass: pixel-art sprites (Dave, Past Daves with VHS scanlines, office
   carpet and walls with decorations, buttons, doors, Gary's boxes, one-way paint, lasers, elevator),
   Pixelify Sans font, title screen with a looping parade, story intro, four chapter cards, element

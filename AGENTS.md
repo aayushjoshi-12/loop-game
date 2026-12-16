@@ -67,7 +67,8 @@ Owner decision 2026-12-16: the game has a story, pixel-art sprites and on-screen
   exactly what Dave did. The exit is the elevator. Tone: dry, absurd office humour. All text lives
   in `src/story/` (room titles and memos, chapters, intro, ending, quips), unit tested.
 - **Art:** hand-made 16x16 pixel art in `src/render/sprites/art.ts` (character maps, tested),
-  turned into nearest-neighbour textures at boot. Font: Pixelify Sans (OFL, `public/fonts/`).
+  turned into nearest-neighbour textures at boot. Fonts: Pixelify Sans, with digits from
+  Silkscreen (its 2 and 5 look like 8 and S); both OFL, `public/fonts/`.
 - **Teaching:** step-by-step coach bubbles in rooms 1-3 (`src/story/coach.ts`), a card the first
   time each element appears, a How to play screen, and hover tooltips for every tile and button.
 - Past Daves are colour-tinted, numbered and drawn with VHS scanlines; the live Dave is in full colour.

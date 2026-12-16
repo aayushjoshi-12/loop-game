@@ -12,6 +12,10 @@ interface Entry {
 const LINKS = 'abcdefgh'.split('');
 
 /** Every sprite key the game uses. */
+export function spriteKeys(): string[] {
+  return Object.keys(entries());
+}
+
 function entries(): Record<string, Entry> {
   const dave = art.DAVE_PALETTE;
   const ghost = art.ghostPalette();
@@ -27,6 +31,7 @@ function entries(): Record<string, Entry> {
     start: { def: art.START_MARK },
     oneway: { def: art.ONE_WAY },
     emitter: { def: art.EMITTER },
+    beam: { def: art.BEAM },
     device: { def: art.DEVICE },
     clock_rewind: { def: art.CLOCK_REWIND },
     carpet0: { def: art.carpet(0) },

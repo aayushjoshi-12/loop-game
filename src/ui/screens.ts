@@ -1,5 +1,5 @@
 import type { Panel } from '../story/script';
-import { escapeHtml, html, modal, spriteImgs } from './dom';
+import { escapeHtml, focusSoon, html, modal, spriteImgs } from './dom';
 
 /** A click-through comic: one panel at a time, Next / Skip. Enter or Space advances. */
 export function showPanels(panels: readonly Panel[], heading?: string): Promise<void> {
@@ -27,7 +27,7 @@ export function showPanels(panels: readonly Panel[], heading?: string): Promise<
       </div>`;
     card.querySelector('[data-next]')?.addEventListener('click', next);
     card.querySelector('[data-skip]')?.addEventListener('click', () => ui.close());
-    (card.querySelector('[data-next]') as HTMLButtonElement | null)?.focus();
+    focusSoon(card.querySelector<HTMLButtonElement>('[data-next]'));
   };
   function next() {
     i++;
@@ -58,7 +58,7 @@ export function showCard(
   });
   const btn = card.querySelector('button') as HTMLButtonElement;
   btn.addEventListener('click', () => ui.close());
-  btn.focus();
+  focusSoon(btn);
   return ui.done;
 }
 
@@ -94,7 +94,7 @@ export function showHowTo(reached: {
   const ui = modal(card, { Enter: () => ui.close(), Escape: () => ui.close() });
   const btn = card.querySelector('button') as HTMLButtonElement;
   btn.addEventListener('click', () => ui.close());
-  btn.focus();
+  focusSoon(btn);
   return ui.done;
 }
 

@@ -314,6 +314,29 @@ export const EMITTER: SpriteDef = {
   ],
 };
 
+/** A horizontal laser beam across a carpet tile (for cards and the help screen). */
+export const BEAM: SpriteDef = {
+  palette: { b: '#3b4a6b', r: '#e63950', R: '#9c1f33', L: '#ffd0d8' },
+  rows: [
+    'bbbbbbbbbbbbbbbb',
+    'bbbbbbbbbbbbbbbb',
+    'bbbbbbbbbbbbbbbb',
+    'bbbbbbbbbbbbbbbb',
+    'bbbbbbbbbbbbbbbb',
+    'bbbbbbbbbbbbbbbb',
+    'RRRRRRRRRRRRRRRR',
+    'rrrrrrrrrrrrrrrr',
+    'LLLLLLLLLLLLLLLL',
+    'rrrrrrrrrrrrrrrr',
+    'RRRRRRRRRRRRRRRR',
+    'bbbbbbbbbbbbbbbb',
+    'bbbbbbbbbbbbbbbb',
+    'bbbbbbbbbbbbbbbb',
+    'bbbbbbbbbbbbbbbb',
+    'bbbbbbbbbbbbbbbb',
+  ],
+};
+
 /** The Time Synergy Device: a beige box with a dial and a smoking vent. */
 export const DEVICE: SpriteDef = {
   palette: {

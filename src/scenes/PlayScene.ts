@@ -78,9 +78,13 @@ export interface PlaySceneData {
 
 type Kind = 'campaign' | 'daily' | 'finish' | 'beat';
 
+/** Moves typed ahead during an animation that are kept (more are ignored). */
+const MAX_QUEUED = 6;
+
 /**
  * Plays one room. Turns input into core actions and animates the result; all rules live in
- * src/core. Commands that arrive mid-animation are queued (latest one wins).
+ * src/core. Commands that arrive mid-animation are buffered in order (up to MAX_QUEUED), so fast
+ * typing never drops or reorders a move.
  */
 export class PlayScene extends Phaser.Scene {
   private index = 0;
@@ -94,7 +98,7 @@ export class PlayScene extends Phaser.Scene {
   private view?: RoomView;
   private controls?: Controls;
   private busy = false;
-  private queued: Command | undefined;
+  private queued: Command[] = [];
   private hint: HintArrow | undefined;
   /** Hint ghost on for this room (toggled by the hint button). */
   private hintOn = false;
@@ -132,7 +136,7 @@ export class PlayScene extends Phaser.Scene {
     this.hintOn = false;
     this.session = newSession(this.room, this.kind === 'finish' ? (this.friend?.loops ?? []) : []);
     this.busy = false;
-    this.queued = undefined;
+    this.queued = [];
     // First room only, until solved once: an animated arrow, no text.
     this.showHint =
       this.kind === 'campaign' &&
@@ -162,6 +166,8 @@ export class PlayScene extends Phaser.Scene {
       this.touch = false;
       if (modalOpen()) return;
       if (e.code === 'Enter' && this.result) {
+        // Otherwise the browser also "clicks" whatever this opens and focuses (skipping a panel).
+        e.preventDefault();
         this.onResult(this.hasNext() ? 'next' : this.isFinale() ? 'ending' : 'menu');
         return;
       }
@@ -248,15 +254,14 @@ export class PlayScene extends Phaser.Scene {
   private command(cmd: Command): void {
     if (cmd !== 'menu') this.quitTracked = false;
     if (this.busy) {
-      this.queued = cmd;
+      if (this.queued.length < MAX_QUEUED) this.queued.push(cmd);
       return;
     }
     this.busy = true;
     void this.run(cmd).finally(() => {
       this.busy = false;
       this.refreshControls();
-      const next = this.queued;
-      this.queued = undefined;
+      const next = this.queued.shift();
       if (next) this.command(next);
     });
   }

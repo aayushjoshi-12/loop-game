@@ -42,5 +42,5 @@ export const linkColor = (link: string): number => LINK_COLORS[link] ?? 0xc0c0c0
 /** Animation timings in ms. */
 export const TIMING = { step: 140, undo: 80, loopReset: 700, bump: 110 } as const;
 
-/** UI font (bundled, OFL): public/fonts/PixelifySans.ttf. */
+/** UI font (bundled, OFL): public/fonts/PixelifySans.ttf, digits from Silkscreen-digits.ttf. */
 export const FONT = '"Pixelify Sans", system-ui, sans-serif';
